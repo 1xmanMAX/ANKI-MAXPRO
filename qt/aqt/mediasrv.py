@@ -1260,6 +1260,7 @@ exposed_backend_list = [
     "add_media_file",
     "add_media_from_path",
     "add_media_from_url",
+    "fetch_pronunciations",
     "get_absolute_media_path",
     "extract_media_files",
     # CardsService

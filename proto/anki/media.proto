@@ -26,6 +26,11 @@ service MediaService {
 // backend service.
 service BackendMediaService {
   rpc AddMediaFromUrl(AddMediaFromUrlRequest) returns (AddMediaFromUrlResponse);
+  // Look up native pronunciations (audio + IPA) for a word in public
+  // databases (Wiktionary, Wikimedia Commons, Lingua Libre), optionally
+  // adding the recordings to the media folder.
+  rpc FetchPronunciations(FetchPronunciationsRequest)
+      returns (FetchPronunciationsResponse);
 }
 
 message CheckMediaResponse {
@@ -56,4 +61,37 @@ message AddMediaFromUrlRequest {
 message AddMediaFromUrlResponse {
   optional string filename = 1;
   optional string error = 2;
+}
+
+message FetchPronunciationsRequest {
+  string word = 1;
+  // ISO 639-1 code such as "en", "es" or "fr"; "en-US" is accepted.
+  string lang = 2;
+  // Defaults to 3 when 0.
+  uint32 max_results = 3;
+  // Download the recordings into the collection's media folder.
+  bool add_to_media = 4;
+  // When downloading, prefer the MP3 transcode for wider device support.
+  bool prefer_mp3 = 5;
+}
+
+message Pronunciation {
+  string url = 1;
+  string mp3_url = 2;
+  // Commons file title, for attribution.
+  string source_file = 3;
+  // "wiktionary" or "lingualibre"
+  string source = 4;
+  string license = 5;
+  string author = 6;
+  string page_url = 7;
+  // Set when add_to_media was requested and the download succeeded.
+  string filename = 8;
+  // eg "[sound:Es-hola.mp3]", ready to put in a field.
+  string sound_tag = 9;
+}
+
+message FetchPronunciationsResponse {
+  repeated Pronunciation audio = 1;
+  repeated string ipa = 2;
 }
