@@ -70,3 +70,12 @@ studying-minute =
         [one] { $count } minute.
        *[other] { $count } minutes.
     }
+studying-speak-and-compare = Speak and Compare
+studying-compare-with-native = Compare With Native Audio
+studying-no-native-audio = This card has no audio to compare with. Add some with the Pronunciation button in the editor.
+studying-native-audio = Native
+studying-your-voice = You
+studying-replay-comparison = Replay: native → you → native
+studying-close-comparison = Close
+# Shown below the waveforms. $ratio is how much longer (or shorter) the user's recording was.
+studying-pronunciation-speed = You took { $ratio }× as long as the native speaker.

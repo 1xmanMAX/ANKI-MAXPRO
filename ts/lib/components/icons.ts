@@ -1,6 +1,8 @@
 // Copyright: Anki Software, LLC and contributors
 // License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
+import AccountVoice_ from "@mdi/svg/svg/account-voice.svg?component";
+import accountVoice_ from "@mdi/svg/svg/account-voice.svg?url";
 import Alert_ from "@mdi/svg/svg/alert.svg?component";
 import alert_ from "@mdi/svg/svg/alert.svg?url";
 import AlignHorizontalCenter_ from "@mdi/svg/svg/align-horizontal-center.svg?component";
@@ -169,6 +171,8 @@ import Ul_ from "bootstrap-icons/icons/list-ul.svg?component";
 import ul_ from "bootstrap-icons/icons/list-ul.svg?url";
 import Mic_ from "bootstrap-icons/icons/mic.svg?component";
 import mic_ from "bootstrap-icons/icons/mic.svg?url";
+import Play_ from "bootstrap-icons/icons/play-fill.svg?component";
+import play_ from "bootstrap-icons/icons/play-fill.svg?url";
 import Plus_ from "bootstrap-icons/icons/plus-lg.svg?component";
 import plus_ from "bootstrap-icons/icons/plus-lg.svg?url";
 import JustifyCenter_ from "bootstrap-icons/icons/text-center.svg?component";
@@ -245,6 +249,8 @@ export const justifyFullIcon = { url: justifyFull_, component: JustifyFull_ };
 export const olIcon = { url: ol_, component: Ol_ };
 export const ulIcon = { url: ul_, component: Ul_ };
 export const micIcon = { url: mic_, component: Mic_ };
+export const pronunciationIcon = { url: accountVoice_, component: AccountVoice_ };
+export const playIcon = { url: play_, component: Play_ };
 export const justifyCenterIcon = { url: justifyCenter_, component: JustifyCenter_ };
 export const indentIcon = { url: indent_, component: Indent_ };
 export const outdentIcon = { url: outdent_, component: Outdent_ };

@@ -1,0 +1,10 @@
+editing-pronunciation = Pronunciación
+editing-pronunciation-tooltip = Buscar la pronunciación nativa (Wiktionary, Lingua Libre)
+editing-pronunciation-word = Palabra
+editing-pronunciation-language = Idioma
+editing-pronunciation-search = Buscar
+editing-pronunciation-searching = Buscando…
+editing-pronunciation-no-results = No se encontraron grabaciones de esta palabra.
+editing-pronunciation-insert = Insertar
+editing-pronunciation-play = Reproducir
+editing-pronunciation-credit = Las grabaciones vienen de Wikimedia Commons. La mayoría de licencias exigen citar al autor.

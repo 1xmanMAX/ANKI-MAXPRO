@@ -23,6 +23,9 @@ pub fn get_ftl_data() -> TranslationsByLang {
     add_folder(&mut map, &ftl_base.join("core"), "core", "templates");
     // And core translations from submodule
     add_translation_root(&mut map, &ftl_base.join("core-repo/core"), "core", true);
+    // Plus translations of strings added by this fork, which can't go in the
+    // upstream submodule.
+    add_translation_root(&mut map, &ftl_base.join("maxpro-i18n/core"), "core", true);
 
     if let Some(path) = extra_ftl_root() {
         // Mobile client has requested its own extra translations

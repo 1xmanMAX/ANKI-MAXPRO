@@ -104,6 +104,16 @@ editing-image-occlusion-fill-tool = Fill with colour
 editing-image-occlusion-toggle-mask-editor = Toggle Mask Editor
 editing-image-occlusion-reset = Reset Image Occlusion
 editing-image-occlusion-confirm-reset = Are you sure you want to reset this image occlusion?
+editing-pronunciation = Pronunciation
+editing-pronunciation-tooltip = Find native pronunciation (Wiktionary, Lingua Libre)
+editing-pronunciation-word = Word
+editing-pronunciation-language = Language
+editing-pronunciation-search = Search
+editing-pronunciation-searching = Searching…
+editing-pronunciation-no-results = No recordings found for this word.
+editing-pronunciation-insert = Insert
+editing-pronunciation-play = Play
+editing-pronunciation-credit = Recordings come from Wikimedia Commons. Most licences require crediting the author.
  
 ## You don't need to translate these strings, as they will be replaced with different ones soon.
 

@@ -60,17 +60,27 @@ funcionar en la nueva shell. Mientras tanto, la app Qt actual sigue existiendo.
   y **hay que mostrar la atribución**.
 - Ya disponible desde Python: `col._backend.fetch_pronunciations(word="hola", lang="es", add_to_media=True, prefer_mp3=True)`.
 
-### Fase 1: idiomas en la interfaz actual (Svelte, sirve en todas las plataformas)
-- Botón «🔊 Pronunciación» en el editor: busca la palabra del campo y añade
-  audio e IPA a los campos elegidos, con la atribución.
-- Opción al añadir notas: rellenar el audio automáticamente.
-- **Modo «Hablar y corregirme»** en el revisor:
-  1. Reproduce el audio nativo.
-  2. Graba al usuario (`getUserMedia`; ya existe «grabar mi voz»).
-  3. Reproduce los dos uno tras otro y muestra sus formas de onda o
-     espectrogramas lado a lado.
-  4. Autoevaluación con los botones de siempre (Otra vez / Difícil / Bien /
-     Fácil), que alimentan FSRS.
+### Fase 1: idiomas en la interfaz actual ✅
+- **Botón «Pronunciación» en el editor** (icono de persona hablando, `F6`):
+  toma la palabra seleccionada o la del campo, busca grabaciones nativas e
+  IPA, permite escucharlas y las inserta como `[sound:…]` donde estaba el
+  cursor. Muestra autor y licencia de cada grabación y recuerda el último
+  idioma usado (`ts/routes/editor/editor-toolbar/PronunciationButton.svelte`).
+- **«Hablar y comparar» en el revisor** (`Shift+C`; `C` para repetir la
+  comparación, también en el menú «Más»):
+  1. Graba tu voz.
+  2. Reproduce nativo → tú → nativo.
+  3. Muestra las dos formas de onda lado a lado, sin los silencios del
+     principio y del final, y cuánto tardaste respecto al nativo.
+  4. Te autoevalúas con los botones de siempre, que alimentan FSRS.
+  (`qt/aqt/reviewer.py`, `qt/aqt/pronunciation.py`,
+  `ts/reviewer/pronunciation_compare.ts`)
+- Textos en inglés en `ftl/core` y traducción al español en
+  `ftl/maxpro-i18n/`, la carpeta de traducciones propia del fork.
+
+Pendiente de la fase 1: rellenar el audio automáticamente al añadir notas, y
+un ajuste para elegir qué campo usar como «nativo» cuando la tarjeta tiene
+varios audios (ahora se usa el primero del lado visible).
 
 ### Fase 2: corrección automática de pronunciación
 - Reconocimiento de voz **local** en Rust con Whisper (`whisper-rs`, modelos

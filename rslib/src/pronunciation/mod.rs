@@ -8,8 +8,8 @@
 //!   list of files embedded in the page.
 //! - Wikimedia Commons: resolves file names to download URLs, licence and
 //!   author (needed for attribution, as most recordings are CC BY-SA).
-//! - Lingua Libre (hosted on Commons): crowd-sourced recordings named
-//!   `LL-Q<id> (<iso639-3>)-<speaker>-<word>.wav`, used as a fallback.
+//! - Lingua Libre (hosted on Commons): crowd-sourced recordings named `LL-Q<id>
+//!   (<iso639-3>)-<speaker>-<word>.wav`, used as a fallback.
 //!
 //! All of this lives in the Rust core so that every frontend (desktop,
 //! AnkiDroid, future unified UI) gets the same behaviour.

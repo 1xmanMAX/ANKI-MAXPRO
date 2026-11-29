@@ -10,6 +10,7 @@ export { default as $, default as jQuery } from "jquery/dist/jquery";
 import { imageOcclusionAPI } from "../routes/image-occlusion/review";
 import { mutateNextCardStates } from "./answering";
 import { addBrowserClasses } from "./browser_selector";
+import { _hidePronunciationComparison } from "./pronunciation_compare";
 
 globalThis.anki = globalThis.anki || {};
 globalThis.anki.mutateNextCardStates = mutateNextCardStates;
@@ -197,7 +198,10 @@ export async function _updateQA(
     await _runHook(onShownHook);
 }
 
+export { _hidePronunciationComparison, _showPronunciationComparison } from "./pronunciation_compare";
+
 export function _showQuestion(q: string, a: string, bodyclass: string): void {
+    _hidePronunciationComparison();
     _queueAction(() =>
         _updateQA(
             q,
@@ -230,6 +234,7 @@ function scrollToAnswer(): void {
 }
 
 export function _showAnswer(a: string, bodyclass: string): void {
+    _hidePronunciationComparison();
     _queueAction(() =>
         _updateQA(
             a,

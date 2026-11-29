@@ -27,6 +27,7 @@ from anki.scheduler.v3 import (
     SetSchedulingStatesRequest,
 )
 from anki.scheduler.v3 import Scheduler as V3Scheduler
+from anki.sound import SoundOrVideoTag
 from anki.tags import MARKED_TAG
 from anki.types import assert_exhaustive
 from anki.utils import is_mac
@@ -46,6 +47,7 @@ from aqt.operations.scheduling import (
 )
 from aqt.operations.tag import add_tags_to_notes, remove_tags_from_notes
 from aqt.profiles import VideoDriver
+from aqt.pronunciation import wav_peaks
 from aqt.qt import *
 from aqt.sound import av_player, play_clicked_audio, record_audio
 from aqt.theme import theme_manager
@@ -629,6 +631,8 @@ class Reviewer:
             ("Ctrl+Shift+D", self.on_set_due),
             ("v", self.onReplayRecorded),
             ("Shift+v", self.onRecordVoice),
+            ("c", self.on_compare_with_native),
+            ("Shift+c", self.on_speak_and_compare),
             ("o", self.onOptions),
             ("i", self.on_card_info),
             ("Ctrl+Alt+i", self.on_previous_card_info),
@@ -690,6 +694,8 @@ class Reviewer:
             self.web.update()
         elif url == "statesMutated":
             self._states_mutated = True
+        elif url.startswith("compare:"):
+            self._on_compare_link(url.removeprefix("compare:"))
         else:
             print("unrecognized anki link:", url)
 
@@ -1046,6 +1052,8 @@ timerStopped = false;
             [tr.studying_audio_and5s(), "7", self.on_seek_forward],
             [tr.studying_record_own_voice(), "Shift+V", self.onRecordVoice],
             [tr.studying_replay_own_voice(), "V", self.onReplayRecorded],
+            [tr.studying_speak_and_compare(), "Shift+C", self.on_speak_and_compare],
+            [tr.studying_compare_with_native(), "C", self.on_compare_with_native],
             [
                 tr.actions_auto_advance(),
                 "Shift+A",
@@ -1206,6 +1214,81 @@ timerStopped = false;
             tooltip(tr.studying_you_havent_recorded_your_voice_yet())
             return
         av_player.play_file(self._recordedAudio)
+
+    # Speak and compare (pronunciation practice)
+    ##########################################################################
+
+    def _native_sound(self) -> SoundOrVideoTag | None:
+        """First recording on the visible side of the card, used as the model
+        pronunciation."""
+        if not self.card:
+            return None
+        if self.state == "question":
+            tags = self.card.question_av_tags()
+        else:
+            tags = self.card.question_av_tags() + self.card.answer_av_tags()
+        for tag in tags:
+            if isinstance(tag, SoundOrVideoTag):
+                return tag
+        return None
+
+    def on_speak_and_compare(self) -> None:
+        """Record the user, then play native → user → native and show both
+        waveforms."""
+        if not self._native_sound():
+            tooltip(tr.studying_no_native_audio())
+            return
+
+        def after_record(path: str) -> None:
+            self._recordedAudio = path
+            self.on_compare_with_native()
+
+        record_audio(self.mw, self.mw, False, after_record)
+
+    def on_compare_with_native(self) -> None:
+        native = self._native_sound()
+        if not native:
+            tooltip(tr.studying_no_native_audio())
+            return
+        recorded = gui_hooks.reviewer_will_replay_recording(self._recordedAudio)
+        if not recorded:
+            tooltip(tr.studying_you_havent_recorded_your_voice_yet())
+            return
+        self._recordedAudio = recorded
+        self._play_comparison(native, recorded)
+        self._show_comparison(native, recorded)
+
+    def _play_comparison(self, native: SoundOrVideoTag, recorded: str) -> None:
+        # Hearing the model again right after yourself makes differences easier
+        # to notice.
+        av_player.play_tags([native, SoundOrVideoTag(filename=recorded), native])
+
+    def _show_comparison(self, native: SoundOrVideoTag, recorded: str) -> None:
+        peaks = wav_peaks(recorded)
+        payload = {
+            "native": native.filename,
+            "user": (
+                {"peaks": peaks.peaks, "duration": peaks.duration} if peaks else None
+            ),
+            "labels": {
+                "native": tr.studying_native_audio(),
+                "user": tr.studying_your_voice(),
+                "replay": tr.studying_replay_comparison(),
+                "close": tr.studying_close_comparison(),
+                "speed": tr.studying_pronunciation_speed(ratio="{ratio}"),
+            },
+        }
+        self.web.eval(f"_showPronunciationComparison({json.dumps(payload)});")
+
+    def _on_compare_link(self, what: str) -> None:
+        native = self._native_sound()
+        recorded = self._recordedAudio
+        if what == "native" and native:
+            av_player.play_tags([native])
+        elif what == "user" and recorded:
+            av_player.play_file(recorded)
+        elif what == "replay" and native and recorded:
+            self._play_comparison(native, recorded)
 
     def _clear_auto_advance_timers(self) -> None:
         if self._show_answer_timer:

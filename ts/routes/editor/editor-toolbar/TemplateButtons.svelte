@@ -22,6 +22,7 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
     import { setFormat } from "../old-editor-adapter";
     import { editingInputIsRichText } from "../rich-text-input";
     import LatexButton from "./LatexButton.svelte";
+    import PronunciationButton from "./PronunciationButton.svelte";
     import {
         filenameToLink,
         isAudio,
@@ -137,6 +138,10 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
                 keyCombination={recordCombination}
                 on:action={attachRecordingOnFocus}
             />
+        </ButtonGroupItem>
+
+        <ButtonGroupItem>
+            <PronunciationButton />
         </ButtonGroupItem>
 
         <ButtonGroupItem>

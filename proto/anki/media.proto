@@ -29,8 +29,7 @@ service BackendMediaService {
   // Look up native pronunciations (audio + IPA) for a word in public
   // databases (Wiktionary, Wikimedia Commons, Lingua Libre), optionally
   // adding the recordings to the media folder.
-  rpc FetchPronunciations(FetchPronunciationsRequest)
-      returns (FetchPronunciationsResponse);
+  rpc FetchPronunciations(FetchPronunciationsRequest) returns (FetchPronunciationsResponse);
 }
 
 message CheckMediaResponse {
