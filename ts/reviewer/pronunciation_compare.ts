@@ -14,8 +14,9 @@ export interface Waveform {
 }
 
 export interface ComparisonData {
-    /** Media filename of the native recording */
-    native: string;
+    /** Media filename of the native recording, or null when the reference is a
+     * text-to-speech voice (which has no file to draw) */
+    native: string | null;
     /** Computed from the WAV in Python, or null if it couldn't be read */
     user: Waveform | null;
     labels: {
@@ -186,7 +187,7 @@ export async function _showPronunciationComparison(data: ComparisonData): Promis
     const user = data.user ? trimSilence(data.user) : null;
     drawWaveform(userCanvas, user, userColor);
 
-    const decoded = await nativeWaveform(data.native);
+    const decoded = data.native ? await nativeWaveform(data.native) : null;
     // The user may have closed the panel or moved on while decoding.
     if (!panel.isConnected) {
         return;

@@ -114,6 +114,11 @@ editing-pronunciation-no-results = No recordings found for this word.
 editing-pronunciation-insert = Insert
 editing-pronunciation-play = Play
 editing-pronunciation-credit = Recordings come from Wikimedia Commons. Most licences require crediting the author.
+editing-pronunciation-settings = Settings for this note type
+editing-pronunciation-word-field = Word field
+editing-pronunciation-audio-field = Audio field
+editing-pronunciation-autofill = Fill the audio field automatically after typing the word
+editing-pronunciation-settings-note = Uses the language selected above. When reviewing, Speak and Compare uses the audio field's recording, or a text-to-speech voice reading the word field if there is none.
  
 ## You don't need to translate these strings, as they will be replaced with different ones soon.
 

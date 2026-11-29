@@ -65,3 +65,40 @@ test("pronunciation button looks up the field's word and inserts the chosen reco
     expect(decodeRequestBody(await addMediaReq, AddMediaFromUrlRequest).url).toBe(RECORDING.mp3Url);
     await expect(field).toContainText("¡hola![sound:Es-hola.mp3]", { timeout: 5_000 });
 });
+
+test("with auto-fill on, leaving the word field fills the audio field", async ({ editor: page }) => {
+    const lookups: FetchPronunciationsRequest[] = [];
+    await page.route("**/_anki/fetchPronunciations", (route) => {
+        const request = decodeRequestBody(route.request(), FetchPronunciationsRequest);
+        lookups.push(request);
+        const audio = request.addToMedia
+            ? [new Pronunciation({ ...RECORDING, filename: "Es-hola.mp3", soundTag: "[sound:Es-hola.mp3]" })]
+            : [];
+        route.fulfill({
+            contentType: "application/binary",
+            body: Buffer.from(new FetchPronunciationsResponse({ audio }).toBinary()),
+        });
+    });
+
+    // Turn auto-fill on for this note type: word in Front, audio in Back.
+    await editableField(page, 0).click();
+    await page.locator("button[title^=\"Find native pronunciation\"]").click();
+    const panel = page.locator(".pronunciation");
+    await panel.getByRole("combobox", { name: "Language" }).selectOption("es");
+    await panel.getByText("Settings for this note type").click();
+    await panel.getByRole("combobox", { name: "Word field" }).selectOption("Front");
+    await panel.getByRole("combobox", { name: "Audio field" }).selectOption("Back");
+    await panel.getByRole("checkbox", { name: /Fill the audio field automatically/ }).check();
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+
+    await editableField(page, 0).click();
+    await page.keyboard.type("hola");
+    await editableField(page, 1).click();
+
+    await expect(editableField(page, 1)).toContainText("[sound:Es-hola.mp3]", { timeout: 10_000 });
+    const autofill = lookups.find((r) => r.addToMedia);
+    expect(autofill?.word).toBe("hola");
+    expect(autofill?.lang).toBe("es");
+    expect(autofill?.maxResults).toBe(1);
+});

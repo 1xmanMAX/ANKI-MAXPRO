@@ -26,6 +26,9 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
         lastIOImagePath: Writable<string | null>;
         saveNow: () => Promise<void>;
         isLegacy: boolean;
+        /** As a string, since the legacy editor passes a number and the new one a bigint */
+        notetypeId: Writable<string | null>;
+        fieldNames: Writable<string[]>;
     }
 
     interface LoadNoteArgs {
@@ -135,8 +138,10 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
     const fieldStores: Writable<string>[] = [];
     let fieldNames: string[] = [];
+    const fieldNamesStore: NoteEditorAPI["fieldNames"] = writable([]);
     export function setFields(newFieldNames: string[], fieldValues: string[]): void {
         fieldNames = newFieldNames;
+        fieldNamesStore.set(newFieldNames);
 
         for (let i = fieldStores.length; i < fieldValues.length; i++) {
             const newStore = writable("");
@@ -303,6 +308,64 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
         return noteId;
     }
 
+    /** Fill the audio field once the word field has been typed in, if the
+     * note type's pronunciation settings ask for it. */
+    async function autofillPronunciation(blurredIndex: number): Promise<void> {
+        const notetypeId = get(notetypeIdStore);
+        if (!notetypeId) {
+            return;
+        }
+        const startNote = note;
+        const startNoteId = getNoteId();
+        try {
+            await autofillAfterBlur(blurredIndex, {
+                settings: parsePronunciationSettings(
+                    await getColConfig(pronunciationSettingsKey(notetypeId)),
+                ),
+                fieldNames,
+                getField: (index) => get(fieldStores[index]),
+                appendToField: (index, html) =>
+                    // Run after any pending focus changes, so we know whether the
+                    // field is being edited.
+                    focusEventQueue.run(async () => {
+                        const input = get(focusedInput);
+                        if (
+                            get(focusedField) === fields[index] &&
+                            input &&
+                            editingInputIsRichText(input)
+                        ) {
+                            // A focused field doesn't pick up changes to its store,
+                            // so insert as if typed.
+                            await input.moveCaretToEnd();
+                            document.execCommand("inserthtml", false, html);
+                        } else {
+                            fieldStores[index].set(get(fieldStores[index]) + html);
+                        }
+                    }),
+                findRecording: async (word, lang) => {
+                    const resp = await fetchPronunciations(
+                        {
+                            word,
+                            lang,
+                            maxResults: 1,
+                            addToMedia: true,
+                            preferMp3: true,
+                        },
+                        { alertOnError: false },
+                    );
+                    return resp.audio.find((a) => a.filename)?.filename ?? null;
+                },
+                stillCurrent: () =>
+                    note === startNote &&
+                    getNoteId() === startNoteId &&
+                    get(notetypeIdStore) === notetypeId,
+            });
+        } catch (error) {
+            // Offline, or the lookup failed: the user can still use the button.
+            console.log("pronunciation auto-fill failed", error);
+        }
+    }
+
     let note: Note;
     export function setNote(n: Note): void {
         note = n;
@@ -330,8 +393,10 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
     }
 
     let notetypeMeta: NotetypeIdAndModTime | null = null;
+    const notetypeIdStore: NoteEditorAPI["notetypeId"] = writable(null);
     function setNotetypeMeta(notetype: Notetype): void {
         notetypeMeta = { id: notetype.id, modTime: notetype.mtimeSecs };
+        notetypeIdStore.set(String(notetype.id));
         if (isImageOcclusion) {
             getImageOcclusionFields({
                 notetypeId: BigInt(notetype.id),
@@ -745,8 +810,14 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
         defaultsForAdding,
         getConfigBool,
         defaultDeckForNotetype,
+        fetchPronunciations,
     } from "@generated/backend";
     import { wrapInternal } from "@tslib/wrap";
+    import {
+        autofillAfterBlur,
+        parsePronunciationSettings,
+        pronunciationSettingsKey,
+    } from "./pronunciation-autofill";
     import { getProfileConfig, getMeta, setMeta, getColConfig } from "@tslib/profile";
     import Shortcut from "#lib/components/Shortcut.svelte";
     import { registerOperationHandler } from "@tslib/operations";
@@ -1396,6 +1467,8 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
         lastIOImagePath,
         saveNow,
         isLegacy,
+        notetypeId: notetypeIdStore,
+        fieldNames: fieldNamesStore,
     };
 
     setContextProperty(api);
@@ -1510,6 +1583,8 @@ components and functionality for general note editing.
                             $focusedField = null;
                             focusedFieldIndex = 0;
                             setAddonButtonsDisabled(true);
+                            // Not awaited: the lookup can take a while.
+                            autofillPronunciation(index);
                             if (isLegacy) {
                                 bridgeCommand(
                                     `blur:${index}:${getNoteId()}:${await transformContentBeforeSave(

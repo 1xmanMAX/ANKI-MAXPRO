@@ -1,7 +1,8 @@
 studying-speak-and-compare = Hablar y comparar
 studying-compare-with-native = Comparar con el audio nativo
-studying-no-native-audio = Esta tarjeta no tiene audio para comparar. Añádelo con el botón Pronunciación del editor.
+studying-no-native-audio = Esta tarjeta no tiene grabación ni voz con la que comparar. Añade una grabación con el botón Pronunciación del editor o instala una voz de texto a voz para el idioma.
 studying-native-audio = Nativo
+studying-synthetic-voice = Voz (TTS)
 studying-your-voice = Tú
 studying-replay-comparison = Repetir: nativo → tú → nativo
 studying-close-comparison = Cerrar

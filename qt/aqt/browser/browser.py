@@ -353,6 +353,11 @@ class Browser(QMainWindow):
         qconnect(f.actionChangeModel.triggered, self.onChangeModel)
         qconnect(f.actionFindDuplicates.triggered, self.onFindDupes)
         qconnect(f.actionFindReplace.triggered, self.onFindReplace)
+        add_pronunciations_action = f.menu_Notes.addAction(
+            tr.actions_with_ellipsis(action=tr.browsing_add_pronunciations())
+        )
+        assert add_pronunciations_action is not None
+        qconnect(add_pronunciations_action.triggered, self.on_add_pronunciations)
         qconnect(f.actionManage_Note_Types.triggered, self.mw.onNoteTypes)
         qconnect(f.actionDelete.triggered, self.delete_selected_notes)
 
@@ -1236,6 +1241,13 @@ class Browser(QMainWindow):
 
     @no_arg_trigger
     @ensure_editor_saved
+    @skip_if_selection_is_empty
+    @ensure_editor_saved
+    def on_add_pronunciations(self) -> None:
+        from aqt.browser.add_pronunciations import add_pronunciations
+
+        add_pronunciations(parent=self, note_ids=self.selected_notes())
+
     def onFindDupes(self) -> None:
         from aqt.browser.find_duplicates import FindDuplicatesDialog
 

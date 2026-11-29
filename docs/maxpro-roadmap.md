@@ -78,17 +78,40 @@ funcionar en la nueva shell. Mientras tanto, la app Qt actual sigue existiendo.
 - Textos en inglés en `ftl/core` y traducción al español en
   `ftl/maxpro-i18n/`, la carpeta de traducciones propia del fork.
 
-Pendiente de la fase 1: rellenar el audio automáticamente al añadir notas, y
-un ajuste para elegir qué campo usar como «nativo» cuando la tarjeta tiene
-varios audios (ahora se usa el primero del lado visible).
+- **Ajustes por tipo de nota** (en el panel de Pronunciación): campo de la
+  palabra, campo del audio, idioma y **relleno automático**. Con el relleno
+  activado, al salir del campo de la palabra se busca la grabación y se añade
+  al campo del audio si estaba vacío.
+- **Referencia para comparar**, en este orden: la grabación del campo del
+  audio, el primer audio de la cara visible, las etiquetas `{{tts}}` de la
+  tarjeta o, si no hay nada, **una voz del sistema** (las de Microsoft en
+  Windows, las de Apple en Mac) que lee la palabra. Así siempre hay algo
+  con lo que compararse, también con frases que no están en Wiktionary.
+- **Explorador → Notas → Añadir pronunciaciones…**: rellena de una vez el
+  audio de las notas que ya tienes (deshacer con `Ctrl+Z`).
 
-### Fase 2: corrección automática de pronunciación
-- Reconocimiento de voz **local** en Rust con Whisper (`whisper-rs`, modelos
-  tiny/base de 40–150 MB descargables bajo demanda), sin enviar la voz a la
-  nube.
-- Puntuación: comparar la transcripción con la palabra objetivo (distancia
-  de edición sobre fonemas/IPA) y resaltar los sonidos fallados.
-- Tipo de tarjeta «Pronunciación» cuya nota sugerida sale de la puntuación.
+### Fase 2: practicar escuchándote (tú juzgas, no una IA)
+La app no te pone nota: los reconocedores de voz no saben decir qué sonido
+fallas, y quien mejor lo nota eres tú si escuchas bien. La app te da buenas
+referencias y te pone fácil comparar:
+- Voces de referencia de más calidad: voces neuronales (Microsoft Edge/Azure
+  o Piper sin conexión) como alternativa cuando no hay grabación nativa.
+- Repetición en bucle de un trozo, a velocidad reducida, y alternar
+  nativo/tú con una tecla.
+- Historial de tus grabaciones por tarjeta, para oír cómo mejoras.
+- Opcional: «dilo y te lo repito»: dices una frase libre, se transcribe en tu
+  aparato y una voz nativa la vuelve a decir, para comparar.
+
+### Fase 2b: integración con PinDesk (pendiente de decidir)
+PinDesk ya tiene «Enviar a Anki» (AnkiDroid), voz a texto en el aparato
+(Vosk, Whisper), lectura en voz alta y grabación de clases. Ideas:
+- **PinDesk → ANKI-MAXPRO en el ordenador**: una vía local para que «Enviar a
+  Anki» también funcione en Windows/Mac, con imágenes y audio.
+- **La voz del profesor como referencia**: de una clase grabada en PinDesk,
+  crear tarjetas con el fragmento de audio donde se dice la palabra.
+- **Lecciones aprendidas y capturas → tarjetas** con un clic.
+- **Repasar flotando**: una tarjeta de Anki como pin siempre visible.
+- **Compartir las voces y modelos** que PinDesk ya descarga.
 
 ### Fase 3: shell Tauri
 - Crate `maxpro-app/` con Tauri 2, que enlaza `rslib` directamente.

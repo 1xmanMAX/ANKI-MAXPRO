@@ -27,7 +27,7 @@ from anki.scheduler.v3 import (
     SetSchedulingStatesRequest,
 )
 from anki.scheduler.v3 import Scheduler as V3Scheduler
-from anki.sound import SoundOrVideoTag
+from anki.sound import AVTag, SoundOrVideoTag
 from anki.tags import MARKED_TAG
 from anki.types import assert_exhaustive
 from anki.utils import is_mac
@@ -47,11 +47,13 @@ from aqt.operations.scheduling import (
 )
 from aqt.operations.tag import add_tags_to_notes, remove_tags_from_notes
 from aqt.profiles import VideoDriver
-from aqt.pronunciation import wav_peaks
+from aqt.pronunciation import choose_reference, wav_peaks
+from aqt.pronunciation import load_settings as load_pronunciation_settings
 from aqt.qt import *
 from aqt.sound import av_player, play_clicked_audio, record_audio
 from aqt.theme import theme_manager
 from aqt.toolbar import BottomBar
+from aqt.tts import all_tts_voices
 from aqt.utils import (
     askUserDialog,
     downArrow,
@@ -1218,19 +1220,23 @@ timerStopped = false;
     # Speak and compare (pronunciation practice)
     ##########################################################################
 
-    def _native_sound(self) -> SoundOrVideoTag | None:
-        """First recording on the visible side of the card, used as the model
-        pronunciation."""
+    def _native_sound(self) -> AVTag | None:
+        """The model pronunciation to compare the user's recording against: a
+        native recording if the card has one, otherwise a TTS voice. See
+        aqt.pronunciation.choose_reference() for the order."""
         if not self.card:
             return None
         if self.state == "question":
-            tags = self.card.question_av_tags()
+            visible = self.card.question_av_tags()
         else:
-            tags = self.card.question_av_tags() + self.card.answer_av_tags()
-        for tag in tags:
-            if isinstance(tag, SoundOrVideoTag):
-                return tag
-        return None
+            visible = self.card.question_av_tags() + self.card.answer_av_tags()
+        note = self.card.note()
+        return choose_reference(
+            settings=load_pronunciation_settings(self.mw.col, note.mid),
+            fields=dict(note.items()),
+            visible_tags=visible,
+            voice_langs=lambda: [voice.lang for voice in all_tts_voices()],
+        )
 
     def on_speak_and_compare(self) -> None:
         """Record the user, then play native → user → native and show both
@@ -1258,20 +1264,28 @@ timerStopped = false;
         self._play_comparison(native, recorded)
         self._show_comparison(native, recorded)
 
-    def _play_comparison(self, native: SoundOrVideoTag, recorded: str) -> None:
+    def _play_comparison(self, native: AVTag, recorded: str) -> None:
         # Hearing the model again right after yourself makes differences easier
         # to notice.
         av_player.play_tags([native, SoundOrVideoTag(filename=recorded), native])
 
-    def _show_comparison(self, native: SoundOrVideoTag, recorded: str) -> None:
+    def _show_comparison(self, native: AVTag, recorded: str) -> None:
         peaks = wav_peaks(recorded)
+        is_recording = isinstance(native, SoundOrVideoTag)
         payload = {
-            "native": native.filename,
+            # A TTS voice has no file to draw, so only the user's waveform shows.
+            "native": (
+                native.filename if isinstance(native, SoundOrVideoTag) else None
+            ),
             "user": (
                 {"peaks": peaks.peaks, "duration": peaks.duration} if peaks else None
             ),
             "labels": {
-                "native": tr.studying_native_audio(),
+                "native": (
+                    tr.studying_native_audio()
+                    if is_recording
+                    else tr.studying_synthetic_voice()
+                ),
                 "user": tr.studying_your_voice(),
                 "replay": tr.studying_replay_comparison(),
                 "close": tr.studying_close_comparison(),

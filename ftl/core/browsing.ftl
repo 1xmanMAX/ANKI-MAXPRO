@@ -212,6 +212,14 @@ browsing-reparented-decks =
        *[other] Renamed { $count } decks.
     }
 browsing-sidebar-card-state-review = Review
+browsing-add-pronunciations = Add Pronunciations
+browsing-add-pronunciations-intro =
+    { $count ->
+        [one] Find a native recording of the word in the selected note and add it to the audio field. Notes that already have audio are left as they are.
+       *[other] Find native recordings of the words in the { $count } selected notes and add them to the audio field. Notes that already have audio are left as they are.
+    }
+browsing-add-pronunciations-progress = Looking up pronunciations: { $done }/{ $total }
+browsing-add-pronunciations-done = Added { $added } recordings. { $skipped } notes already had audio, and none was found for { $missing }.
 
 ## NO NEED TO TRANSLATE. This text is no longer used by Anki, and will be removed in the future.
 

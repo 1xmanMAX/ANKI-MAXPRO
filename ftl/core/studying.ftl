@@ -72,8 +72,10 @@ studying-minute =
     }
 studying-speak-and-compare = Speak and Compare
 studying-compare-with-native = Compare With Native Audio
-studying-no-native-audio = This card has no audio to compare with. Add some with the Pronunciation button in the editor.
+studying-no-native-audio = This card has no recording or voice to compare with. Add a recording with the Pronunciation button in the editor, or install a text-to-speech voice for the language.
 studying-native-audio = Native
+# Label for a computer-generated reference voice (text-to-speech), shown instead of "Native".
+studying-synthetic-voice = Voice (TTS)
 studying-your-voice = You
 studying-replay-comparison = Replay: native → you → native
 studying-close-comparison = Close

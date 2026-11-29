@@ -20,6 +20,12 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
     import { context as noteEditorContext } from "../NoteEditor.svelte";
     import { setFormat } from "../old-editor-adapter";
+    import {
+        defaultPronunciationSettings,
+        parsePronunciationSettings,
+        type PronunciationSettings,
+        pronunciationSettingsKey,
+    } from "../pronunciation-autofill";
     import type { RichTextInputAPI } from "../rich-text-input";
     import { editingInputIsRichText } from "../rich-text-input";
     import {
@@ -31,7 +37,7 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
         PRONUNCIATION_LANGUAGES,
     } from "./pronunciation";
 
-    const { focusedInput } = noteEditorContext.get();
+    const { focusedInput, notetypeId, fieldNames } = noteEditorContext.get();
     const keyCombination = "F6";
 
     $: disabled = !$focusedInput || !editingInputIsRichText($focusedInput);
@@ -46,6 +52,9 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
     let ipa: string[] = [];
     let wordInput: HTMLInputElement;
     let player: HTMLAudioElement | null = null;
+    // Settings for the current note type, shared with auto-fill and the reviewer.
+    let settings: PronunciationSettings | null = null;
+    let settingsSaved = false;
 
     // Typing in the popover takes focus away from the field, so remember which
     // field it was opened for. The editable itself remembers the caret position
@@ -62,6 +71,44 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
         }
     }
 
+    /** Load this note type's settings, or guess defaults. Returns the stored
+     * language, if any. */
+    async function loadSettings(): Promise<string | null> {
+        settings = null;
+        settingsSaved = false;
+        if (!$notetypeId) {
+            return null;
+        }
+        let stored: PronunciationSettings | null = null;
+        try {
+            stored = parsePronunciationSettings(
+                await getColConfig(pronunciationSettingsKey($notetypeId)),
+            );
+        } catch {
+            // use defaults
+        }
+        if (
+            stored &&
+            $fieldNames.includes(stored.wordField) &&
+            $fieldNames.includes(stored.audioField)
+        ) {
+            settings = stored;
+            settingsSaved = true;
+            return stored.lang;
+        }
+        settings = defaultPronunciationSettings($fieldNames, lang);
+        return null;
+    }
+
+    function saveSettings(): void {
+        if (!$notetypeId || !settings || settings.wordField === settings.audioField) {
+            return;
+        }
+        settings = { ...settings, lang };
+        settingsSaved = true;
+        setColConfig(pronunciationSettingsKey($notetypeId), settings).catch(() => {});
+    }
+
     async function open(): Promise<void> {
         if (disabled) {
             return;
@@ -73,6 +120,7 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
         if (!lang) {
             lang = await loadLanguage();
         }
+        lang = (await loadSettings()) ?? lang;
         audio = [];
         ipa = [];
         searched = false;
@@ -109,6 +157,9 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
             ipa = resp.ipa;
             searched = true;
             setColConfig(PRONUNCIATION_LANG_CONFIG_KEY, lang).catch(() => {});
+            if (settingsSaved) {
+                saveSettings();
+            }
         } finally {
             searching = false;
         }
@@ -262,6 +313,46 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
             {:else if searched && !searching}
                 <p class="note">{tr.editingPronunciationNoResults()}</p>
             {/if}
+
+            {#if settings && $fieldNames.length >= 2}
+                <details class="settings">
+                    <summary>{tr.editingPronunciationSettings()}</summary>
+                    <label>
+                        <span>{tr.editingPronunciationWordField()}</span>
+                        <select
+                            class="form-select form-select-sm"
+                            bind:value={settings.wordField}
+                            on:change={saveSettings}
+                        >
+                            {#each $fieldNames as name}
+                                <option value={name}>{name}</option>
+                            {/each}
+                        </select>
+                    </label>
+                    <label>
+                        <span>{tr.editingPronunciationAudioField()}</span>
+                        <select
+                            class="form-select form-select-sm"
+                            bind:value={settings.audioField}
+                            on:change={saveSettings}
+                        >
+                            {#each $fieldNames as name}
+                                <option value={name}>{name}</option>
+                            {/each}
+                        </select>
+                    </label>
+                    <label class="form-check">
+                        <input
+                            type="checkbox"
+                            class="form-check-input"
+                            bind:checked={settings.autoFill}
+                            on:change={saveSettings}
+                        />
+                        <span>{tr.editingPronunciationAutofill()}</span>
+                    </label>
+                    <p class="note">{tr.editingPronunciationSettingsNote()}</p>
+                </details>
+            {/if}
         </div>
     </Popover>
 </WithFloating>
@@ -333,6 +424,34 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 
         .credit {
             color: var(--fg-subtle);
+        }
+    }
+
+    .settings {
+        border-top: 1px solid var(--border-subtle);
+        padding-top: 0.375rem;
+        font-size: 0.9em;
+
+        summary {
+            cursor: pointer;
+            color: var(--fg-subtle);
+        }
+
+        label:not(.form-check) {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.375rem;
+
+            span {
+                flex: 0 0 7rem;
+            }
+        }
+
+        .form-check {
+            display: flex;
+            gap: 0.5rem;
+            margin: 0.5rem 0 0.25rem;
         }
     }
 
