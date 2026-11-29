@@ -3,6 +3,9 @@ Copyright: Anki Software, LLC and contributors
 License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 -->
 <script lang="ts">
+    // Anki MaxPro fork addition
+    import CalibrationGraph from "../maxpro/calibration/CalibrationGraph.svelte";
+
     import AddedGraph from "./AddedGraph.svelte";
     import ButtonsGraph from "./ButtonsGraph.svelte";
     import CalendarGraph from "./CalendarGraph.svelte";
@@ -35,6 +38,7 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
         HourGraph,
         ButtonsGraph,
         AddedGraph,
+        CalibrationGraph,
     ];
 </script>
 

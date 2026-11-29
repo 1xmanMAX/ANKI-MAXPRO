@@ -23,6 +23,15 @@ pub fn get_ftl_data() -> TranslationsByLang {
     add_folder(&mut map, &ftl_base.join("core"), "core", "templates");
     // And core translations from submodule
     add_translation_root(&mut map, &ftl_base.join("core-repo/core"), "core", true);
+    // Anki MaxPro fork strings: templates and translations kept apart from
+    // upstream's folders to avoid merge conflicts
+    add_folder(
+        &mut map,
+        &ftl_base.join("maxpro/templates"),
+        "core",
+        "templates",
+    );
+    add_translation_root(&mut map, &ftl_base.join("maxpro"), "core", true);
 
     if let Some(path) = extra_ftl_root() {
         // Mobile client has requested its own extra translations

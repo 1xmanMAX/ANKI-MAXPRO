@@ -21,6 +21,7 @@ import anki
 import anki.sound
 import aqt
 import aqt.forms
+import aqt.maxpro
 import aqt.progress
 import aqt.sound
 from anki import hooks
@@ -54,6 +55,7 @@ from aqt.addons import DownloadLogEntry, check_and_prompt_for_updates, show_log_
 from aqt.debug_console import show_debug_console
 from aqt.flags import FlagManager
 from aqt.legacy import install_pylib_legacy
+from aqt.maxpro import branding as maxpro_branding
 from aqt.mediasync import MediaSyncer
 from aqt.operations import QueryOp
 from aqt.operations.collection import redo, undo
@@ -509,7 +511,7 @@ class AnkiQt(QMainWindow):
         restoreGeom(self, "mainWindow")
         restoreState(self, "mainWindow")
         # titlebar
-        self.setWindowTitle(f"{self.pm.name} - Anki")
+        self.setWindowTitle(maxpro_branding.window_title(self.pm.name))
         # show and raise window for osx
         self.show()
         self.activateWindow()
@@ -1476,7 +1478,7 @@ title="{}" {}>{}</button>""".format(
         m.actionFullScreen.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
 
     def updateTitleBar(self) -> None:
-        self.setWindowTitle("Anki")
+        self.setWindowTitle(maxpro_branding.window_title())
 
     # View
     ##########################################################################
@@ -1635,6 +1637,8 @@ title="{}" {}>{}</button>""".format(
         gui_hooks.av_player_did_end_playing.append(self.on_av_player_did_end_playing)
         gui_hooks.operation_did_execute.append(self.on_operation_did_execute)
         gui_hooks.focus_did_change.append(self.on_focus_did_change)
+        # Anki MaxPro fork additions (menus and study features)
+        aqt.maxpro.setup(self)
 
         self._activeWindowOnPlay: QWidget | None = None
 

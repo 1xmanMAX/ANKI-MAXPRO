@@ -50,7 +50,7 @@ fn prepare_translations(build: &mut Build) -> Result<()> {
         CargoBuild {
             inputs: inputs![
                 glob!["rslib/i18n/**"],
-                glob!["ftl/{core,core-repo,qt,qt-repo}/**"],
+                glob!["ftl/{core,core-repo,qt,qt-repo,maxpro}/**"],
                 ":ftl:repo",
             ],
             outputs: &[

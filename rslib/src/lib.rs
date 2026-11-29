@@ -26,6 +26,8 @@ pub mod latex;
 pub mod links;
 pub mod log;
 mod markdown;
+// Anki MaxPro fork additions
+pub mod maxpro;
 pub mod media;
 pub mod notes;
 pub mod notetype;

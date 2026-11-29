@@ -1,0 +1,161 @@
+// Copyright: Anki Software, LLC and contributors
+// License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
+
+// Anki MaxPro fork additions. Everything the fork adds to the backend API
+// lives in this file, so that upstream changes to the other .proto files
+// merge without conflicts. All methods are prefixed with "Maxpro" so that
+// they cannot clash with methods upstream may add later.
+
+syntax = "proto3";
+
+package anki.maxpro;
+
+import "anki/collection.proto";
+import "anki/generic.proto";
+import "anki/notes.proto";
+
+option java_multiple_files = true;
+
+service MaxproService {
+  // Quick bulk creation: split pasted text into question/answer items.
+  rpc MaxproParseBulkText(MaxproParseBulkTextRequest) returns (MaxproBulkItems);
+  // Create notes from (possibly edited) bulk items in one undoable step.
+  rpc MaxproAddBulkNotes(MaxproAddBulkNotesRequest) returns (collection.OpChangesWithCount);
+
+  // Fork settings, stored in the collection config (synced like other
+  // config keys, ignored by other Anki clients).
+  rpc MaxproGetSettings(generic.Empty) returns (MaxproSettings);
+  rpc MaxproSetSettings(MaxproSettings) returns (collection.OpChanges);
+
+  // Confidence calibration. Stored in the fork's side database, never in
+  // the collection file.
+  rpc MaxproRecordConfidence(MaxproRecordConfidenceRequest) returns (generic.Empty);
+  rpc MaxproCalibration(MaxproCalibrationRequest) returns (MaxproCalibrationResponse);
+
+  // "Why?" elaboration notes, attached to a note.
+  rpc MaxproGetExplanation(notes.NoteId) returns (MaxproExplanation);
+  rpc MaxproSetExplanation(MaxproExplanation) returns (collection.OpChanges);
+
+  // Smart breaks: how the current study session is going.
+  rpc MaxproSessionHealth(MaxproSessionHealthRequest) returns (MaxproSessionHealthResponse);
+}
+
+// Implicitly includes any of the above methods that are not listed in the
+// backend service.
+service BackendMaxproService {}
+
+message MaxproParseBulkTextRequest {
+  string text = 1;
+  // When false (the default), <, > and & are escaped so pasted text shows
+  // literally. When true, the text is assumed to be HTML already.
+  bool keep_html = 2;
+}
+
+message MaxproBulkItem {
+  enum Kind {
+    BASIC = 0;
+    CLOZE = 1;
+    // A line that could not be split; it is shown in the preview so the user
+    // can fix it, but is skipped when adding.
+    INVALID = 2;
+  }
+  Kind kind = 1;
+  string front = 2;
+  // For cloze items, optional extra text shown on the back.
+  string back = 3;
+  // 1-based line in the input where the item starts.
+  uint32 line = 4;
+}
+
+message MaxproBulkItems {
+  repeated MaxproBulkItem items = 1;
+}
+
+message MaxproAddBulkNotesRequest {
+  int64 deck_id = 1;
+  // Note type used for basic items; its first two fields are filled.
+  int64 basic_notetype_id = 2;
+  // Note type used for cloze items; 0 means the stock "Cloze" type, or the
+  // first cloze note type in the collection.
+  int64 cloze_notetype_id = 3;
+  repeated MaxproBulkItem items = 4;
+  // Space-separated tags added to every note.
+  string tags = 5;
+}
+
+message MaxproSettings {
+  bool confidence_enabled = 1;
+  // Decks where the confidence prompt is hidden even if it is enabled.
+  repeated int64 confidence_disabled_deck_ids = 2;
+  bool why_enabled = 3;
+  // If non-empty and a note's type has a field with this name, the
+  // explanation is stored in that field (and therefore syncs everywhere);
+  // otherwise it is kept in the fork's side database.
+  string why_field_name = 4;
+  bool break_reminder_enabled = 5;
+  uint32 break_interval_minutes = 6;
+  uint32 break_length_minutes = 7;
+  bool fatigue_warning_enabled = 8;
+  // Number of most recent answers compared against the session start.
+  uint32 fatigue_window = 9;
+  // Warn when recent accuracy is this many percentage points below the
+  // accuracy at the start of the session.
+  uint32 fatigue_drop_percent = 10;
+}
+
+message MaxproRecordConfidenceRequest {
+  int64 card_id = 1;
+  // Subjective probability of answering correctly, 1-99.
+  uint32 confidence_percent = 2;
+}
+
+message MaxproCalibrationRequest {
+  string search = 1;
+  // Only answers in the last n days; 0 for all.
+  uint32 days = 2;
+}
+
+message MaxproCalibrationResponse {
+  message Bucket {
+    uint32 confidence_percent = 1;
+    uint32 total = 2;
+    uint32 correct = 3;
+  }
+  repeated Bucket buckets = 1;
+  uint32 total = 2;
+  uint32 correct = 3;
+  // Mean squared error between stated confidence and outcome (0 is perfect,
+  // 0.25 is what always answering 50% gives).
+  float brier_score = 4;
+  // Mean confidence minus actual accuracy, in percentage points. Positive
+  // values mean overconfidence.
+  float overconfidence = 5;
+}
+
+message MaxproExplanation {
+  int64 note_id = 1;
+  string text = 2;
+  // True if the text lives in a note field rather than the side database.
+  bool stored_in_field = 3;
+}
+
+message MaxproSessionHealthRequest {
+  // Start of the study session, in milliseconds since the epoch.
+  int64 session_start_millis = 1;
+  // End of the last break (or session start), in milliseconds.
+  int64 last_break_millis = 2;
+  // Current time in milliseconds; 0 means now.
+  int64 now_millis = 3;
+}
+
+message MaxproSessionHealthResponse {
+  uint32 answers = 1;
+  uint32 correct = 2;
+  uint32 minutes_since_break = 3;
+  // Accuracy in the first window of the session and in the latest window,
+  // as percentages. Zero when there are not enough answers yet.
+  float baseline_accuracy = 4;
+  float recent_accuracy = 5;
+  bool break_due = 6;
+  bool fatigue_detected = 7;
+}

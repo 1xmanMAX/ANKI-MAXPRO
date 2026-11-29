@@ -44,6 +44,7 @@ from anki.scheduler.v3 import SchedulingStatesWithContext, SetSchedulingStatesRe
 from anki.utils import dev_mode, from_json_bytes, to_json_bytes
 from aqt.changenotetype import ChangeNotetypeDialog
 from aqt.deckoptions import DeckOptionsDialog
+from aqt.maxpro import web as maxpro_web
 from aqt.operations import on_op_finished
 from aqt.operations.deck import update_deck_configs as update_deck_configs_op
 from aqt.progress import ProgressUpdate
@@ -560,6 +561,7 @@ def get_sveltekit_route(path: str) -> str | None:
         "image-occlusion",
         "preferences",
         "editor",
+        *maxpro_web.SVELTEKIT_ROUTES,
     ]:
         return page_name
     return None
@@ -1264,6 +1266,8 @@ exposed_backend_list = [
     "extract_media_files",
     # CardsService
     "get_card",
+    # Anki MaxPro fork
+    *maxpro_web.EXPOSED_BACKEND_METHODS,
 ]
 
 

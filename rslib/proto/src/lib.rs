@@ -38,3 +38,5 @@ protobuf!(sync, "sync");
 protobuf!(tags, "tags");
 protobuf!(ankihub, "ankihub");
 protobuf!(github, "github");
+// Anki MaxPro fork additions
+protobuf!(maxpro, "maxpro");
