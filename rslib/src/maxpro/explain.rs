@@ -69,14 +69,13 @@ impl Collection {
         self.maxpro_db()?;
         self.transact(Op::SkipUndo, |col| {
             let db = &col.storage.db;
-            if text.is_empty() {
-                db.execute("delete from maxpro.explanations where note_id = ?", [nid.0])?;
-            } else {
-                db.execute(
-                    "insert or replace into maxpro.explanations values (?, ?, ?)",
-                    params![nid.0, text, TimestampSecs::now().0],
-                )?;
-            }
+            // an empty text is kept as a dated tombstone, so that the
+            // deletion wins over older copies when devices share data
+            db.execute(
+                "insert or replace into maxpro.explanations (note_id, text, mtime, device)
+                 values (?, ?, ?, '')",
+                params![nid.0, text, TimestampSecs::now().0],
+            )?;
             Ok(())
         })
     }

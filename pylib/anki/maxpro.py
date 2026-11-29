@@ -21,6 +21,16 @@ Settings = maxpro_pb2.MaxproSettings
 CalibrationResponse = maxpro_pb2.MaxproCalibrationResponse
 Explanation = maxpro_pb2.MaxproExplanation
 SessionHealth = maxpro_pb2.MaxproSessionHealthResponse
+SyncExchange = maxpro_pb2.MaxproExchangeSyncDataResponse
+QualityIssue = maxpro_pb2.MaxproQualityIssue
+QualityReport = maxpro_pb2.MaxproQualityReportResponse
+QualityAction = maxpro_pb2.MaxproQualityActionRequest
+ExamPlan = maxpro_pb2.MaxproExamPlan
+GoalStatus = maxpro_pb2.MaxproGoalStatusResponse
+
+# Prefix of the files in the media folder that carry the side database
+# between devices (see rslib/src/maxpro/sync.rs).
+SYNC_FILE_PREFIX = "_maxpro_"
 
 # Confidence levels offered before revealing the answer, as the subjective
 # probability (in percent) of answering correctly.
@@ -112,3 +122,42 @@ class MaxPro:
             last_break_millis=last_break_ms,
             now_millis=now_ms,
         )
+
+    # Sharing the side database through the media folder
+
+    def exchange_sync_data(self, write_own: bool) -> SyncExchange:
+        return self.col._backend.maxpro_exchange_sync_data(write_own=write_own)
+
+    # Card quality review
+
+    def quality_report(self, search: str = "", limit: int = 0) -> QualityReport:
+        return self.col._backend.maxpro_quality_report(search=search, limit=limit)
+
+    def tag_notes_for_review(
+        self, note_ids: Sequence[int], tag: str = ""
+    ) -> OpChangesWithCount:
+        return self.col._backend.maxpro_quality_action(
+            action=QualityAction.TAG, note_ids=note_ids, tag=tag
+        )
+
+    def suspend_notes(self, note_ids: Sequence[int]) -> OpChangesWithCount:
+        return self.col._backend.maxpro_quality_action(
+            action=QualityAction.SUSPEND, note_ids=note_ids, tag=""
+        )
+
+    # Exam mode
+
+    def exam_plans(self) -> Sequence[ExamPlan]:
+        return self.col._backend.maxpro_exam_plans()
+
+    def set_exam_target(self, deck_id: int, date: str) -> OpChanges:
+        """date is YYYY-MM-DD; an empty string removes the target."""
+        return self.col._backend.maxpro_set_exam_target(deck_id=deck_id, date=date)
+
+    def apply_exam_plans(self) -> OpChangesWithCount:
+        return self.col._backend.maxpro_apply_exam_plans()
+
+    # Daily goal and streak
+
+    def goal_status(self) -> GoalStatus:
+        return self.col._backend.maxpro_goal_status()

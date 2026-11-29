@@ -38,6 +38,24 @@ service MaxproService {
 
   // Smart breaks: how the current study session is going.
   rpc MaxproSessionHealth(MaxproSessionHealthRequest) returns (MaxproSessionHealthResponse);
+
+  // Sharing the side database between devices through files in the media
+  // folder, which AnkiWeb's media sync carries.
+  rpc MaxproExchangeSyncData(MaxproExchangeSyncDataRequest) returns (MaxproExchangeSyncDataResponse);
+
+  // Card quality review ("20 rules of formulating knowledge").
+  rpc MaxproQualityReport(MaxproQualityReportRequest) returns (MaxproQualityReportResponse);
+  rpc MaxproQualityAction(MaxproQualityActionRequest) returns (collection.OpChangesWithCount);
+
+  // Exam mode: a target date per deck.
+  rpc MaxproExamPlans(generic.Empty) returns (MaxproExamPlansResponse);
+  rpc MaxproSetExamTarget(MaxproSetExamTargetRequest) returns (collection.OpChanges);
+  // Adjust desired retention and today's new card limit of decks with an
+  // exam. Returns the number of decks changed.
+  rpc MaxproApplyExamPlans(generic.Empty) returns (collection.OpChangesWithCount);
+
+  // Daily goal and streak.
+  rpc MaxproGoalStatus(generic.Empty) returns (MaxproGoalStatusResponse);
 }
 
 // Implicitly includes any of the above methods that are not listed in the
@@ -101,6 +119,161 @@ message MaxproSettings {
   // Warn when recent accuracy is this many percentage points below the
   // accuracy at the start of the session.
   uint32 fatigue_drop_percent = 10;
+  // Highlight the answer button that matches the stated confidence and the
+  // outcome (for example Hard after a correct guess).
+  bool answer_suggestion_enabled = 11;
+  // Share confidence ratings and side explanations through the media folder.
+  bool sync_enabled = 12;
+  bool goal_enabled = 13;
+  // Answers per day that count as meeting the goal.
+  uint32 daily_goal_answers = 14;
+  // Missed days per 7 that do not break the streak.
+  uint32 grace_days_per_week = 15;
+  repeated MaxproExamTarget exam_targets = 16;
+  // Desired retention reached on the day of the exam, in percent.
+  uint32 exam_max_retention_percent = 17;
+}
+
+message MaxproExamTarget {
+  int64 deck_id = 1;
+  // Local date of the exam, YYYY-MM-DD.
+  string date = 2;
+  // Desired retention of the deck when the target was set, in percent; the
+  // plan ramps up from it.
+  uint32 base_retention_percent = 3;
+  // Deck-specific desired retention overrides in place when the target was
+  // set (0 = none), restored when the exam is over or the target removed.
+  map<int64, uint32> previous_overrides = 4;
+}
+
+message MaxproExchangeSyncDataRequest {
+  // Also update this device's own files (do this before syncing).
+  bool write_own = 1;
+}
+
+message MaxproExchangeSyncDataResponse {
+  uint32 files_read = 1;
+  uint32 files_written = 2;
+  uint32 files_removed = 3;
+  uint32 confidence_added = 4;
+  uint32 explanations_updated = 5;
+}
+
+message MaxproQualityIssue {
+  enum Kind {
+    LONG_QUESTION = 0;
+    LONG_ANSWER = 1;
+    // A list of several items in the answer of a non-cloze note.
+    ENUMERATION = 2;
+    YES_NO = 3;
+    // The same question as another note, with a different answer.
+    AMBIGUOUS = 4;
+    // Nearly the same question and answer as another note.
+    NEAR_DUPLICATE = 5;
+    LEECH = 6;
+  }
+  Kind kind = 1;
+  int64 note_id = 2;
+  // First card of the note.
+  int64 card_id = 3;
+  // Question text (first field), plain text, shortened.
+  string question = 4;
+  // Kind-specific number: length in characters, number of list items,
+  // similarity percent or lapses.
+  uint32 value = 5;
+  // The other note, for AMBIGUOUS and NEAR_DUPLICATE.
+  int64 other_note_id = 6;
+}
+
+message MaxproQualityReportRequest {
+  string search = 1;
+  // Maximum number of issues; 0 for the default.
+  uint32 limit = 2;
+}
+
+message MaxproQualityReportResponse {
+  repeated MaxproQualityIssue issues = 1;
+  uint32 notes_checked = 2;
+  // True if there were more issues than the limit.
+  bool truncated = 3;
+}
+
+message MaxproQualityActionRequest {
+  enum Action {
+    TAG = 0;
+    SUSPEND = 1;
+  }
+  Action action = 1;
+  repeated int64 note_ids = 2;
+  // For TAG; empty means "maxpro::review".
+  string tag = 3;
+}
+
+message MaxproSetExamTargetRequest {
+  int64 deck_id = 1;
+  // YYYY-MM-DD; empty removes the target and restores the deck.
+  string date = 2;
+}
+
+message MaxproExamPlan {
+  message Day {
+    // 0 is today.
+    uint32 day = 1;
+    // Reviews already scheduled for that day (overdue ones count today).
+    uint32 reviews = 2;
+    // New cards planned for that day.
+    uint32 new_cards = 3;
+  }
+  int64 deck_id = 1;
+  string deck_name = 2;
+  string date = 3;
+  int32 days_left = 4;
+  uint32 base_retention_percent = 5;
+  // Desired retention the plan wants today.
+  uint32 planned_retention_percent = 6;
+  uint32 total_cards = 7;
+  uint32 new_cards = 8;
+  // New cards per day needed to see every card before the exam.
+  uint32 new_per_day_needed = 9;
+  uint32 preset_new_per_day = 10;
+  // Average predicted recall on exam day of the cards studied so far, if
+  // nothing else were done (0-100; 0 without FSRS memory states).
+  float predicted_recall_percent = 11;
+  // Cards with recall predicted below 80% on exam day.
+  uint32 weak_cards = 12;
+  repeated Day forecast = 13;
+  bool fsrs_enabled = 14;
+}
+
+message MaxproExamPlansResponse {
+  repeated MaxproExamPlan plans = 1;
+}
+
+message MaxproGoalStatusResponse {
+  enum DayStatus {
+    MET = 0;
+    // Missed, but forgiven by a grace day.
+    GRACE = 1;
+    MISSED = 2;
+    // Today, goal not met yet; it does not break the streak.
+    PENDING = 3;
+  }
+  message Day {
+    // 0 is today, 1 yesterday, ...
+    uint32 days_ago = 1;
+    uint32 answers = 2;
+    DayStatus status = 3;
+  }
+  bool enabled = 1;
+  uint32 goal = 2;
+  uint32 today = 3;
+  uint32 streak = 4;
+  uint32 best_streak = 5;
+  uint32 grace_days_per_week = 6;
+  // Grace days used in the last 7 days of the current streak.
+  uint32 grace_used = 7;
+  // Most recent days first.
+  repeated Day history = 8;
 }
 
 message MaxproRecordConfidenceRequest {

@@ -40,9 +40,11 @@ impl Collection {
             let tr = self.tr.clone();
             self.storage.checkpoint()?;
             let col_data = read_locked_db_file(&self.col_path)?;
+            // Anki MaxPro: include the fork's side database
+            let side_data = crate::maxpro::package::side_db_data(&self.col_path)?;
             self.update_last_backup_timestamp()?;
             Ok(Some(thread::spawn(move || {
-                backup_inner(&col_data, &backup_folder, limits, &tr)
+                backup_inner(&col_data, side_data.as_deref(), &backup_folder, limits, &tr)
             })))
         }
     }
@@ -83,18 +85,25 @@ fn has_recent_backup(backup_folder: &Path, recent_mins: u32) -> Result<bool> {
 
 fn backup_inner<P: AsRef<Path>>(
     col_data: &[u8],
+    side_data: Option<&[u8]>,
     backup_folder: P,
     limits: BackupLimits,
     tr: &I18n,
 ) -> Result<()> {
-    write_backup(col_data, backup_folder.as_ref(), tr)?;
+    write_backup(col_data, side_data, backup_folder.as_ref(), tr)?;
     thin_backups(backup_folder, limits)
 }
 
-fn write_backup<S: AsRef<OsStr>>(col_data: &[u8], backup_folder: S, tr: &I18n) -> Result<()> {
+fn write_backup<S: AsRef<OsStr>>(
+    col_data: &[u8],
+    side_data: Option<&[u8]>,
+    backup_folder: S,
+    tr: &I18n,
+) -> Result<()> {
     let out_path =
         Path::new(&backup_folder).join(format!("{}", Local::now().format(BACKUP_FORMAT_STRING)));
-    export_colpkg_from_data(out_path, col_data, tr)
+    export_colpkg_from_data(&out_path, col_data, tr)?;
+    crate::maxpro::package::append_side_db(&out_path, side_data)
 }
 
 fn thin_backups<P: AsRef<Path>>(backup_folder: P, limits: BackupLimits) -> Result<()> {

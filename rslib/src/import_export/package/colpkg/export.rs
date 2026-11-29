@@ -73,6 +73,11 @@ impl Collection {
             &tr,
             &mut progress,
         )?;
+        // Anki MaxPro: include the fork's side database
+        crate::maxpro::package::append_side_db(
+            temp_colpkg.path(),
+            crate::maxpro::package::side_db_data(&src_path)?.as_deref(),
+        )?;
         atomic_rename(temp_colpkg, colpkg_name, true)?;
 
         Ok(())

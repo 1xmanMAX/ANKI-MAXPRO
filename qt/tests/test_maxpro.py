@@ -118,7 +118,9 @@ def test_why_block_without_text_shows_only_the_button() -> None:
 
 
 def test_confidence_bar_sends_each_level_and_escapes_labels() -> None:
-    js = render.confidence_bar_js("Confidence", "tip", [(25, "<b>Guess</b>"), (95, "Sure")])
+    js = render.confidence_bar_js(
+        "Confidence", "tip", [(25, "<b>Guess</b>"), (95, "Sure")]
+    )
 
     # the bar markup is embedded as a JSON string literal
     markup = json.loads(js.split("d.innerHTML=")[1].split(";m.insertBefore")[0])

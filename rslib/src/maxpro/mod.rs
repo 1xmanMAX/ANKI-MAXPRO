@@ -8,8 +8,13 @@
 
 pub mod bulk;
 mod confidence;
+mod exam;
 mod explain;
+mod goals;
+pub(crate) mod package;
+mod quality;
 mod service;
 mod session;
 pub mod settings;
 mod store;
+mod sync;

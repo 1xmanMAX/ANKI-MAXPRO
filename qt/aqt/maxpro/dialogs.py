@@ -3,9 +3,12 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import json
+from typing import TYPE_CHECKING, Any
 
 import aqt
+from anki.collection import SearchNode
+from anki.decks import DeckId
 from aqt.qt import *
 from aqt.utils import disable_help_button, restoreGeom, saveGeom, tr
 from aqt.webview import AnkiWebView, AnkiWebViewKind
@@ -33,6 +36,7 @@ class MaxproWebDialog(QDialog):
         self.setWindowTitle(title)
         self.setMinimumSize(400, 300)
         self.web: AnkiWebView | None = AnkiWebView(kind=AnkiWebViewKind.MAXPRO)
+        self.web.set_bridge_command(self.on_bridge_cmd, self)
         self.web.load_sveltekit_page(page)
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
@@ -41,12 +45,85 @@ class MaxproWebDialog(QDialog):
         restoreGeom(self, geom_key, default_size=default_size)
         self.show()
 
+    def on_bridge_cmd(self, cmd: str) -> Any:
+        """Commands from the page that need Qt: opening the browser, the AI
+        generator and file picker (see ai_bridge.py)."""
+        if cmd.startswith("maxpro:edit:"):
+            try:
+                nid = int(cmd.split(":")[2])
+            except ValueError:
+                return None
+            aqt.dialogs.open("Browser", self.mw, search=(SearchNode(nid=nid),))
+            return None
+        if cmd.startswith("maxpro:weakdeck:"):
+            try:
+                create_weak_cards_deck(self.mw, int(cmd.split(":")[2]))
+            except ValueError:
+                pass
+            return None
+        if cmd.startswith("maxpro:ai:"):
+            from aqt.maxpro import ai_bridge
+
+            return ai_bridge.handle(self, cmd[len("maxpro:ai:") :])
+        return None
+
+    def eval_js_call(self, function: str, value: Any) -> None:
+        """Call window[function](value) in the page, if it defines it."""
+        if self.web:
+            self.web.eval(
+                f"window[{json.dumps(function)}] && "
+                f"window[{json.dumps(function)}]({json.dumps(value)});"
+            )
+
     def reject(self) -> None:
         if self.web:
             self.web.cleanup()
             self.web = None
         saveGeom(self, self.geom_key)
         QDialog.reject(self)
+        # pages change the collection through the backend directly, so let
+        # the main window catch up (deck counts, undo menu)
+        if self.mw.col:
+            self.mw.reset()
+            self.mw.update_undo_actions()
+
+
+def weak_cards_search(col: Any, deck_name: str) -> str:
+    """Cards of the deck whose recall is predicted below 80% today."""
+    return col.build_search_string(
+        SearchNode(deck=deck_name),
+        "prop:r<0.8",
+        "-is:new",
+        "-is:suspended",
+    )
+
+
+def create_weak_cards_deck(mw: AnkiQt, deck_id: int) -> None:
+    """A standard filtered deck with the deck's weakest cards first, so they
+    can be studied before the exam (and synced like any filtered deck)."""
+    from anki.decks import FilteredDeckConfig
+    from aqt.operations.scheduling import add_or_update_filtered_deck
+
+    deck = mw.col.decks.get(DeckId(deck_id), default=False)
+    if not deck:
+        return
+    fd = mw.col.sched.get_or_create_filtered_deck(deck_id=0)  # type: ignore[arg-type]
+    fd.name = f"{tr.maxpro_exam_weak_deck_name()} ({deck['name']})"
+    existing = mw.col.decks.id_for_name(fd.name)
+    if existing:
+        fd = mw.col.sched.get_or_create_filtered_deck(deck_id=existing)
+    term = fd.config.search_terms[0]
+    term.search = weak_cards_search(mw.col, deck["name"])
+    term.limit = 9999
+    term.order = FilteredDeckConfig.SearchTerm.Order.RETRIEVABILITY_ASCENDING
+    del fd.config.search_terms[1:]
+    fd.config.reschedule = True
+
+    def after(out: Any) -> None:
+        mw.col.decks.select(out.id)
+        mw.moveToState("overview")
+
+    add_or_update_filtered_deck(parent=mw, deck=fd).success(after).run_in_background()
 
 
 _open_dialogs: dict[str, MaxproWebDialog] = {}
@@ -73,6 +150,14 @@ def open_bulk_add(mw: AnkiQt) -> None:
 
 def open_settings(mw: AnkiQt) -> None:
     _open_web_dialog(mw, "maxpro/settings", tr.maxpro_settings_title(), (600, 750))
+
+
+def open_quality(mw: AnkiQt) -> None:
+    _open_web_dialog(mw, "maxpro/quality", tr.maxpro_quality_title(), (1000, 750))
+
+
+def open_exam(mw: AnkiQt) -> None:
+    _open_web_dialog(mw, "maxpro/exam", tr.maxpro_exam_title(), (900, 750))
 
 
 def open_calibration(mw: AnkiQt) -> None:

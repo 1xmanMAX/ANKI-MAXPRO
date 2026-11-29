@@ -111,4 +111,63 @@ impl crate::services::MaxproService for Collection {
             now,
         )
     }
+
+    fn maxpro_exchange_sync_data(
+        &mut self,
+        input: pb::MaxproExchangeSyncDataRequest,
+    ) -> Result<pb::MaxproExchangeSyncDataResponse> {
+        let out = self.maxpro_exchange_sync_data(input.write_own)?;
+        Ok(pb::MaxproExchangeSyncDataResponse {
+            files_read: out.files_read,
+            files_written: out.files_written,
+            files_removed: out.files_removed,
+            confidence_added: out.confidence_added,
+            explanations_updated: out.explanations_updated,
+        })
+    }
+
+    fn maxpro_quality_report(
+        &mut self,
+        input: pb::MaxproQualityReportRequest,
+    ) -> Result<pb::MaxproQualityReportResponse> {
+        self.maxpro_quality_report(&input.search, input.limit)
+    }
+
+    fn maxpro_quality_action(
+        &mut self,
+        input: pb::MaxproQualityActionRequest,
+    ) -> Result<OpChangesWithCount> {
+        let nids: Vec<NoteId> = input.note_ids.iter().copied().map(NoteId).collect();
+        match input.action() {
+            pb::maxpro_quality_action_request::Action::Tag => {
+                self.maxpro_quality_tag(&nids, &input.tag)
+            }
+            pb::maxpro_quality_action_request::Action::Suspend => {
+                self.maxpro_quality_suspend(&nids)
+            }
+        }
+        .map(Into::into)
+    }
+
+    fn maxpro_exam_plans(&mut self) -> Result<pb::MaxproExamPlansResponse> {
+        Ok(pb::MaxproExamPlansResponse {
+            plans: self.maxpro_exam_plans()?,
+        })
+    }
+
+    fn maxpro_set_exam_target(
+        &mut self,
+        input: pb::MaxproSetExamTargetRequest,
+    ) -> Result<OpChanges> {
+        self.maxpro_set_exam_target(DeckId(input.deck_id), &input.date)
+            .map(Into::into)
+    }
+
+    fn maxpro_apply_exam_plans(&mut self) -> Result<OpChangesWithCount> {
+        self.maxpro_apply_exam_plans().map(Into::into)
+    }
+
+    fn maxpro_goal_status(&mut self) -> Result<pb::MaxproGoalStatusResponse> {
+        self.maxpro_goal_status()
+    }
 }

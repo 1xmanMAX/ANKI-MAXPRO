@@ -14,6 +14,7 @@
 use std::path::Path;
 
 use rusqlite::Connection;
+use rusqlite::OptionalExtension;
 
 use crate::prelude::*;
 
@@ -35,6 +36,7 @@ create table if not exists maxpro.explanations (
   mtime integer not null
 );
 insert or ignore into maxpro.meta (key, value) values ('schema', '1');
+
 ";
 
 /// Path of the side database for the given collection path. In-memory
@@ -72,14 +74,59 @@ impl Collection {
                 [side_db_path(&self.col_path)],
             )?;
             db.execute_batch(SCHEMA)?;
+            migrate(db)?;
         }
         Ok(db)
     }
+
+    /// A random id for this installation, used to name the files it shares
+    /// through the media folder (see sync.rs). Kept in the side database,
+    /// and dropped when a backup is restored, so that two devices never
+    /// share one.
+    pub(crate) fn maxpro_device_id(&self) -> Result<String> {
+        let db = self.maxpro_db()?;
+        let existing: Option<String> = db
+            .query_row(
+                "select value from maxpro.meta where key = 'device'",
+                [],
+                |row| row.get(0),
+            )
+            .optional()?;
+        if let Some(id) = existing {
+            return Ok(id);
+        }
+        let id = format!("{:012x}", rand::random::<u64>() & 0xffff_ffff_ffff);
+        db.execute(
+            "insert or replace into maxpro.meta (key, value) values ('device', ?)",
+            [&id],
+        )?;
+        Ok(id)
+    }
+}
+
+/// Bring a side database created by an older fork version up to date.
+/// Version 2 records which device each row came from ('' = this one), so
+/// that each device only shares its own rows.
+fn migrate(db: &Connection) -> Result<()> {
+    let version: String = db.query_row(
+        "select value from maxpro.meta where key = 'schema'",
+        [],
+        |row| row.get(0),
+    )?;
+    if version == "1" {
+        db.execute_batch(
+            "alter table maxpro.confidence add column device text not null default '';
+             alter table maxpro.explanations add column device text not null default '';
+             update maxpro.meta set value = '2' where key = 'schema';",
+        )?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
 mod test {
     use super::*;
+    use crate::collection::CollectionBuilder;
     use crate::tests::open_fs_test_collection;
 
     #[test]
@@ -97,7 +144,7 @@ mod test {
         col.maxpro_db()
             .unwrap()
             .execute(
-                "insert into maxpro.explanations values (1, 'because', 0)",
+                "insert into maxpro.explanations (note_id, text, mtime) values (1, 'because', 0)",
                 [],
             )
             .unwrap();
@@ -121,6 +168,47 @@ mod test {
             })
             .unwrap();
         assert_eq!(text, "because");
+    }
+
+    #[test]
+    fn version_1_side_db_is_migrated_and_keeps_rows() {
+        let (col, dir) = open_fs_test_collection("old");
+        col.close(None).unwrap();
+        let side_path = dir.path().join("old.maxpro.sqlite");
+        let side = Connection::open(&side_path).unwrap();
+        side.execute_batch(
+            "create table meta (key text primary key not null, value text not null);
+             create table confidence (revlog_id integer primary key not null,
+               card_id integer not null, confidence integer not null,
+               correct integer not null);
+             create table explanations (note_id integer primary key not null,
+               text text not null, mtime integer not null);
+             insert into meta values ('schema', '1');
+             insert into explanations values (7, 'old', 1);",
+        )
+        .unwrap();
+        drop(side);
+
+        let col = CollectionBuilder::new(dir.path().join("old.anki2"))
+            .build()
+            .unwrap();
+        let db = col.maxpro_db().unwrap();
+        let (text, device): (String, String) = db
+            .query_row(
+                "select text, device from maxpro.explanations where note_id = 7",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!((text.as_str(), device.as_str()), ("old", ""));
+    }
+
+    #[test]
+    fn device_id_is_stable() {
+        let col = Collection::new();
+        let id = col.maxpro_device_id().unwrap();
+        assert_eq!(id.len(), 12);
+        assert_eq!(col.maxpro_device_id().unwrap(), id);
     }
 
     #[test]

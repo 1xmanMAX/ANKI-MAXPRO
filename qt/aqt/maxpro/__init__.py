@@ -16,8 +16,10 @@ if TYPE_CHECKING:
 
 
 def setup(mw: AnkiQt) -> None:
+    from aqt.maxpro.home import setup_home
     from aqt.maxpro.menu import setup_menu
     from aqt.maxpro.study import setup_study_features
 
     setup_menu(mw)
     setup_study_features(mw)
+    setup_home(mw)

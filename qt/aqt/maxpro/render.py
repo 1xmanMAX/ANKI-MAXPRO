@@ -62,9 +62,9 @@ def confidence_bar_js(
     """JS that adds confidence buttons next to the Show Answer button in the
     reviewer's bottom bar. Each button sends pycmd('maxpro:conf:<percent>')."""
     buttons = "".join(
-        f"<button class=\"maxpro-conf-btn\" title=\"{html.escape(tooltip)}\" "
+        f'<button class="maxpro-conf-btn" title="{html.escape(tooltip)}" '
         f"onclick=\"pycmd('maxpro:conf:{percent}');\">"
-        f"<span class=\"maxpro-conf-key\">{index + 1}</span> {html.escape(label)}"
+        f'<span class="maxpro-conf-key">{index + 1}</span> {html.escape(label)}'
         f'<span class="stattxt">{percent}%</span></button>'
         for index, (percent, label) in enumerate(levels)
     )

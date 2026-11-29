@@ -7,7 +7,13 @@ argument mapping and the round trip through the backend."""
 
 import os
 
-from anki.maxpro import CONFIDENCE_LEVELS, SIDE_DB_SUFFIX, MaxPro
+from anki.maxpro import (
+    CONFIDENCE_LEVELS,
+    SIDE_DB_SUFFIX,
+    SYNC_FILE_PREFIX,
+    MaxPro,
+    QualityIssue,
+)
 from tests.shared import getEmptyCol
 
 
@@ -88,3 +94,62 @@ def test_session_health_counts_answers_in_session() -> None:
     assert health.answers == 0
     assert health.minutes_since_break == 1
     assert not health.break_due
+
+
+def test_exchange_sync_data_writes_a_file_kept_by_check_media() -> None:
+    col = getEmptyCol()
+    mp = MaxPro(col)
+    note = col.newNote()
+    note["Front"] = "q"
+    note["Back"] = "a"
+    col.addNote(note)
+    mp.set_explanation(note.id, "because")
+
+    out = mp.exchange_sync_data(write_own=True)
+
+    assert out.files_written == 1
+    names = [n for n in os.listdir(col.media.dir()) if n.startswith(SYNC_FILE_PREFIX)]
+    assert len(names) == 1
+    assert names[0] not in col.media.check().unused
+
+
+def test_quality_report_and_actions() -> None:
+    col = getEmptyCol()
+    mp = MaxPro(col)
+    note = col.newNote()
+    note["Front"] = "Is the sky blue?"
+    note["Back"] = "yes"
+    col.addNote(note)
+
+    report = mp.quality_report()
+
+    assert [i.kind for i in report.issues] == [QualityIssue.YES_NO]
+    mp.tag_notes_for_review([note.id])
+    mp.suspend_notes([note.id])
+    assert col.get_note(note.id).tags == ["maxpro::review"]
+    assert col.find_cards("is:suspended") == [note.cards()[0].id]
+
+
+def test_exam_target_round_trip() -> None:
+    import datetime
+
+    col = getEmptyCol()
+    mp = MaxPro(col)
+    date = (datetime.date.today() + datetime.timedelta(days=60)).isoformat()
+
+    mp.set_exam_target(1, date)
+
+    plans = mp.exam_plans()
+    assert len(plans) == 1
+    assert plans[0].deck_id == 1
+    assert plans[0].date == date
+    mp.set_exam_target(1, "")
+    assert not mp.exam_plans()
+
+
+def test_goal_status_defaults() -> None:
+    col = getEmptyCol()
+    status = MaxPro(col).goal_status()
+    assert status.enabled
+    assert status.today == 0
+    assert status.streak == 0

@@ -15,7 +15,7 @@ from anki.cards import Card
 from anki.errors import InvalidInput
 from anki.maxpro import CONFIDENCE_LEVELS, MaxPro, Settings
 from aqt import gui_hooks
-from aqt.maxpro import render
+from aqt.maxpro import answer_hint, render
 from aqt.maxpro.session_logic import (
     HealthView,
     Reminder,
@@ -45,6 +45,23 @@ def confidence_labels() -> list[tuple[int, str]]:
     return list(zip(CONFIDENCE_LEVELS, names))
 
 
+def hint_text(suggestion: answer_hint.Suggestion) -> str:
+    button = {
+        answer_hint.AGAIN: tr.studying_again,
+        answer_hint.HARD: tr.studying_hard,
+        answer_hint.GOOD: tr.studying_good,
+        answer_hint.EASY: tr.studying_easy,
+    }[suggestion.ease]()
+    reason = {
+        answer_hint.Reason.WRONG: tr.maxpro_hint_wrong,
+        answer_hint.Reason.LUCKY: tr.maxpro_hint_lucky,
+        answer_hint.Reason.IF_CORRECT_LOW: tr.maxpro_hint_if_correct_low,
+        answer_hint.Reason.CONFIDENT: tr.maxpro_hint_confident,
+        answer_hint.Reason.FAST_AND_SURE: tr.maxpro_hint_fast_and_sure,
+    }[suggestion.reason]
+    return reason(button=button)
+
+
 class StudyFeatures:
     def __init__(self, mw: AnkiQt) -> None:
         self.mw = mw
@@ -53,6 +70,7 @@ class StudyFeatures:
 
     def register(self) -> None:
         gui_hooks.reviewer_did_show_question.append(self.on_show_question)
+        gui_hooks.reviewer_did_show_answer.append(self.on_show_answer)
         gui_hooks.reviewer_did_answer_card.append(self.on_answer)
         gui_hooks.card_will_show.append(self.on_card_will_show)
         gui_hooks.webview_did_receive_js_message.append(self.on_js_message)
@@ -90,6 +108,27 @@ class StudyFeatures:
             confidence_labels(),
         )
         self.reviewer().bottom.web.eval(js)
+
+    # Answer button suggestion
+
+    def on_show_answer(self, card: Card) -> None:
+        settings = self.settings()
+        if not settings or not settings.answer_suggestion_enabled:
+            return
+        reviewer = self.reviewer()
+        correct = answer_hint.typed_answer_correct(
+            reviewer.typeCorrect, getattr(reviewer, "typedAnswer", None)
+        )
+        try:
+            seconds = card.time_taken() / 1000
+        except Exception:
+            seconds = None
+        suggestion = answer_hint.suggest(self.pending_confidence, correct, seconds)
+        if suggestion is None:
+            return
+        hint = hint_text(suggestion)
+        reviewer.bottom.web.eval(answer_hint.highlight_js(suggestion.ease, hint))
+        tooltip(hint, period=2500, parent=self.mw)
 
     def choose_confidence(self, percent: int) -> None:
         reviewer = self.reviewer()
@@ -211,7 +250,11 @@ class StudyFeatures:
         def after(_: Any) -> None:
             # field storage triggers a normal redraw via op changes; refresh
             # the block in place for side storage
-            if reviewer.card and reviewer.card.nid == nid and reviewer.state == "answer":
+            if (
+                reviewer.card
+                and reviewer.card.nid == nid
+                and reviewer.state == "answer"
+            ):
                 reviewer.web.eval(
                     render.why_block_update_js(
                         text, tr.maxpro_why_heading(), tr.maxpro_why_button()
@@ -229,7 +272,9 @@ class StudyFeatures:
     ) -> tuple[bool, Any]:
         if not message.startswith("maxpro:"):
             return handled
-        if message.startswith("maxpro:conf:") and isinstance(context, ReviewerBottomBar):
+        if message.startswith("maxpro:conf:") and isinstance(
+            context, ReviewerBottomBar
+        ):
             try:
                 self.choose_confidence(int(message.split(":")[2]))
             except ValueError:
@@ -313,4 +358,3 @@ def setup_study_features(mw: AnkiQt) -> StudyFeatures:
 
 def features() -> StudyFeatures | None:
     return _features
-

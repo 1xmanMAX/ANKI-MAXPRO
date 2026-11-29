@@ -121,8 +121,79 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
         </label>
     </section>
 
+    <section>
+        <h2>{tr.maxproSettingsSuggestion()}</h2>
+        <label class="form-check">
+            <input
+                class="form-check-input"
+                type="checkbox"
+                bind:checked={settings.answerSuggestionEnabled}
+            />
+            {tr.maxproSettingsSuggestionEnabled()}
+        </label>
+    </section>
+
+    <section>
+        <h2>{tr.maxproSettingsGoal()}</h2>
+        <label class="form-check">
+            <input
+                class="form-check-input"
+                type="checkbox"
+                bind:checked={settings.goalEnabled}
+            />
+            {tr.maxproSettingsGoalEnabled()}
+        </label>
+        <label class="field">
+            {tr.maxproSettingsGoalAnswers()}
+            <input
+                class="form-control"
+                type="number"
+                min="1"
+                max="2000"
+                bind:value={settings.dailyGoalAnswers}
+            />
+        </label>
+        <label class="field">
+            {tr.maxproSettingsGoalGrace()}
+            <input
+                class="form-control"
+                type="number"
+                min="0"
+                max="3"
+                bind:value={settings.graceDaysPerWeek}
+            />
+        </label>
+    </section>
+
+    <section>
+        <h2>{tr.maxproExamTitle()}</h2>
+        <label class="field">
+            {tr.maxproSettingsExamMaxRetention()}
+            <input
+                class="form-control"
+                type="number"
+                min="80"
+                max="99"
+                bind:value={settings.examMaxRetentionPercent}
+            />
+        </label>
+    </section>
+
+    <section>
+        <h2>{tr.maxproSettingsSync()}</h2>
+        <label class="form-check">
+            <input
+                class="form-check-input"
+                type="checkbox"
+                bind:checked={settings.syncEnabled}
+            />
+            {tr.maxproSettingsSyncEnabled()}
+        </label>
+        <p class="hint">{tr.maxproSettingsSyncHint()}</p>
+    </section>
+
     <p class="hint">
-        {tr.maxproSettingsLocalData({ file: "collection.maxpro.sqlite" })}
+        {tr.maxproSettingsLocalDataV2({ file: "collection.maxpro.sqlite" })}
     </p>
 
     <div class="footer">

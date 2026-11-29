@@ -16,7 +16,9 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
     import * as tr from "@generated/ftl";
     import { onDestroy } from "svelte";
 
+    import { appendGenerated } from "../lib/ai";
     import { countItems, editItem, removeItem } from "../lib/bulk";
+    import AiGenerate from "./AiGenerate.svelte";
 
     export let decks: DeckNameId[];
     export let notetypes: NotetypeNameId[];
@@ -50,6 +52,11 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
     }
 
     onDestroy(() => clearTimeout(timer));
+
+    function onGenerated(cards: string): void {
+        text = appendGenerated(text, cards);
+        scheduleParse();
+    }
 
     $: counts = countItems(items);
 
@@ -91,6 +98,8 @@ License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
 <div class="bulk-add">
     <h1>{tr.maxproBulkAddTitle()}</h1>
     <p class="hint">{tr.maxproBulkAddHint()}</p>
+
+    <AiGenerate onCards={onGenerated} />
 
     <label class="form-label" for="maxpro-bulk-text">{tr.maxproBulkAddText()}</label>
     <textarea

@@ -17,4 +17,8 @@ EXPOSED_BACKEND_METHODS = [
     "maxpro_get_settings",
     "maxpro_set_settings",
     "maxpro_calibration",
+    "maxpro_quality_report",
+    "maxpro_quality_action",
+    "maxpro_exam_plans",
+    "maxpro_set_exam_target",
 ]

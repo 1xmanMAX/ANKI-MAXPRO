@@ -38,7 +38,8 @@ impl Collection {
             "latest entry is a manual reschedule, not an answer"
         );
         db.execute(
-            "insert or replace into maxpro.confidence values (?, ?, ?, ?)",
+            "insert or replace into maxpro.confidence (revlog_id, card_id, confidence, correct, device)
+             values (?, ?, ?, ?, '')",
             params![revlog_id, card_id.0, percent, ease > 1],
         )?;
         Ok(())

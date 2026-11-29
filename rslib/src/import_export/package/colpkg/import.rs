@@ -56,6 +56,8 @@ pub fn import_colpkg(
     )?;
 
     atomic_rename(tempfile, &col_path, true)?;
+    // Anki MaxPro: restore the fork's side database
+    crate::maxpro::package::restore_side_db(&mut archive, &col_path)?;
 
     Ok(())
 }
