@@ -25,12 +25,19 @@ cómo traer actualizaciones de Anki y los temas de licencia y marca.
 
 ## Funciones actuales
 
-| Función                                                                                                                                                                                                                | Dónde                                                           | Datos                                                                                |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Creación rápida masiva: pegar texto (`pregunta :: respuesta`, tabuladores, `término — definición`, huecos `{{…}}`, bloques `P:`/`R:` o `Q:`/`A:`, listas), vista previa editable y creación en un solo paso deshacible | _Herramientas > MaxPro > Creación rápida masiva_ (Ctrl+Mayús+B) | Notas normales de Anki                                                               |
-| Calibración de confianza: antes de ver la respuesta se elige Adivino/Dudo/Bastante seguro/Seguro (25/50/75/95 %), con clic o con las teclas 1-4; curva de calibración en Estadísticas                                  | Revisor y pantalla de Estadísticas                              | Base de datos lateral                                                                |
-| «¿Por qué?» (elaboración): botón (o tecla `w`) tras la respuesta para escribir la explicación propia, que se muestra bajo la respuesta en repasos siguientes                                                           | Revisor                                                         | Campo de la nota si su tipo tiene el campo configurado; si no, base de datos lateral |
-| Pausas inteligentes: aviso tipo Pomodoro configurable y aviso de fatiga si el acierto reciente cae respecto al inicio de la sesión                                                                                     | Revisor                                                         | Calculado a partir del registro de repasos                                           |
+| Función                                                                                                                                                                                                                                                                                                                                 | Dónde                                                                           | Datos                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Creación rápida masiva: pegar texto (`pregunta :: respuesta`, tabuladores, `término — definición`, huecos `{{…}}`, bloques `P:`/`R:` o `Q:`/`A:`, listas), vista previa editable y creación en un solo paso deshacible                                                                                                                  | _Herramientas > MaxPro > Creación rápida masiva_ (Ctrl+Mayús+B)                 | Notas normales de Anki                                                                                   |
+| Calibración de confianza: antes de ver la respuesta se elige Adivino/Dudo/Bastante seguro/Seguro (25/50/75/95 %), con clic o con las teclas 1-4; curva de calibración en Estadísticas                                                                                                                                                   | Revisor y pantalla de Estadísticas                                              | Base de datos lateral                                                                                    |
+| «¿Por qué?» (elaboración): botón (o tecla `w`) tras la respuesta para escribir la explicación propia, que se muestra bajo la respuesta en repasos siguientes                                                                                                                                                                            | Revisor                                                                         | Campo de la nota si su tipo tiene el campo configurado; si no, base de datos lateral                     |
+| Pausas inteligentes: aviso tipo Pomodoro configurable y aviso de fatiga si el acierto reciente cae respecto al inicio de la sesión                                                                                                                                                                                                      | Revisor                                                                         | Calculado a partir del registro de repasos                                                               |
+| Sugerencia de botón: tras mostrar la respuesta se resalta el botón que encaja con la confianza indicada y el resultado (acierto con poca confianza → _Difícil_; seguro y rápido → _Fácil_; respuesta escrita incorrecta → _Otra vez_)                                                                                                   | Revisor                                                                         | Ninguno (cálculo al vuelo)                                                                               |
+| Revisión de calidad de tarjetas («20 reglas»): preguntas o respuestas largas, enumeraciones sin huecos, respuestas sí/no, preguntas ambiguas, casi duplicados y sanguijuelas, con acciones de editar, etiquetar (`maxpro::review`) y suspender                                                                                          | _Herramientas > MaxPro > Revisión de calidad de tarjetas_                       | Ninguno (solo lee; las acciones son operaciones normales de Anki, deshacibles)                           |
+| Modo examen: fecha por mazo; la retención deseada (FSRS) sube progresivamente desde la habitual hasta el máximo configurado (de 45 a 3 días antes), el límite de nuevas de hoy sube si hace falta para verlas todas, previsión diaria de carga, recuerdo previsto y botón para estudiar las débiles (mazo filtrado por recuperabilidad) | _Herramientas > MaxPro > Modo examen_ y aviso en la pantalla de mazos           | Fechas en `maxproSettings`; ajustes en campos estándar del mazo (retención por mazo y límite «solo hoy») |
+| Meta diaria y racha con días de gracia (N días sin cumplir por cada 7 no rompen la racha; hoy nunca la rompe mientras está en curso)                                                                                                                                                                                                    | Pantalla principal de mazos                                                     | Calculado del registro de repasos                                                                        |
+| Generar tarjetas con IA desde texto pegado o un PDF/Markdown, con proveedor configurable (Anthropic, OpenAI o servidor compatible, simulado); el resultado entra en la vista previa de la creación rápida                                                                                                                               | Creación rápida masiva y _Herramientas > MaxPro > Ajustes de generación con IA_ | Clave solo en el perfil local (`prefs21.db`)                                                             |
+| Copias de seguridad y `.colpkg` con la base de datos lateral, restaurada al importar                                                                                                                                                                                                                                                    | Automático                                                                      | Entrada extra `maxpro.sqlite.zst` en el zip                                                              |
+| Sincronización de confianza y explicaciones entre dispositivos                                                                                                                                                                                                                                                                          | Automático al sincronizar                                                       | Archivos `_maxpro_<dispositivo>_<AAAA-MM>.json` en la carpeta de multimedia                              |
 
 La confianza se puede ocultar por mazo desde el menú _Más_ del revisor.
 
@@ -47,13 +54,50 @@ La confianza se puede ocultar por mazo desde el menú _Más_ del revisor.
   Contiene las valoraciones de confianza (enlazadas al id del registro de
   repasos, así que si se deshace un repaso su valoración deja de contar) y las
   explicaciones que no están en un campo.
-  - No se sincroniza con AnkiWeb ni entra en las copias de seguridad de Anki.
-    Para conservarla hay que copiar ese archivo (ver ideas futuras).
+  - Entra en las copias de seguridad automáticas y en las exportaciones
+    `.colpkg` como una entrada más del zip (`maxpro.sqlite.zst`, comprimida
+    con zstd). Los importadores de Anki, AnkiDroid y AnkiMobile solo leen las
+    entradas que conocen, así que esos paquetes se siguen importando en
+    cualquier cliente; solo este fork restaura la entrada. Al restaurar se
+    borra el id de dispositivo para que la copia no se haga pasar por el
+    dispositivo original. Si un paquete no trae la entrada (por ejemplo, uno
+    de Anki oficial), la base de datos lateral existente se conserva.
+  - Se comparte entre dispositivos mediante la carpeta de multimedia, que
+    AnkiWeb sí sincroniza (ver «Sincronización de los datos MaxPro»).
 - **Explicaciones en un campo:** si en los ajustes se indica un nombre de campo
   (por ejemplo `PorQue`) y el tipo de nota lo tiene, la explicación se guarda
   ahí, en HTML, y se sincroniza a todos los dispositivos. Añadir el campo a un
   tipo de nota es decisión del usuario, porque obliga a una sincronización
   completa en un sentido.
+
+### Sincronización de los datos MaxPro
+
+- Cada instalación tiene un id aleatorio (en la base de datos lateral) y
+  escribe **solo sus propias filas** en archivos
+  `_maxpro_<id>_<AAAA-MM>.json` de la carpeta de multimedia: las
+  valoraciones de confianza agrupadas por el mes del repaso y las
+  explicaciones por el mes de su última edición.
+- Cada archivo tiene un único autor, así que la sincronización de multimedia
+  nunca tiene que elegir entre dos versiones. Al dividir por meses, cada
+  sincronización solo reescribe (y sube) los archivos que han cambiado,
+  normalmente el del mes actual. Solo se escriben si el contenido cambia.
+- Al leer los archivos de los demás dispositivos la fusión es idempotente:
+  la confianza se identifica por el id del repaso (el mismo en todos los
+  dispositivos tras sincronizar la colección) y las explicaciones por id de
+  nota, gana la edición más reciente (empate: id de dispositivo). Borrar una
+  explicación deja una fila vacía con fecha, para que el borrado también se
+  propague.
+- Momentos: antes de cada sincronización se escriben los archivos propios
+  (`sync_will_start`); al terminar la de multimedia y al abrir el perfil se
+  leen los de los demás.
+- Los nombres empiezan por `_`, que «Comprobar multimedia» trata como en uso
+  (igual que las fuentes `_fuente.ttf` de las plantillas): nunca aparecen
+  como no usados ni se borran. Los demás clientes de Anki los sincronizan
+  como cualquier archivo.
+- Se puede desactivar en los ajustes (_Compartir entre dispositivos_).
+- Los **ajustes** del fork (incluidas las fechas de examen y la meta diaria)
+  ya viajan en la configuración de la colección. La **clave de la IA** no
+  viaja nunca: está en el perfil local.
 
 ¿Por qué no una tabla nueva dentro de `collection.anki2`? Porque AnkiWeb y los
 clientes móviles validan y reescriben ese archivo (subida y bajada completas,
@@ -65,32 +109,36 @@ ese riesgo.
 
 Código propio del fork (archivos nuevos, sin conflictos con Anki):
 
-| Capa                       | Ruta                                                                                                                  |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Protobuf (API del backend) | `proto/anki/maxpro.proto` (servicio `MaxproService`, todos los métodos con prefijo `Maxpro`)                          |
-| Rust                       | `rslib/src/maxpro/` (`bulk.rs`, `confidence.rs`, `explain.rs`, `session.rs`, `settings.rs`, `store.rs`, `service.rs`) |
-| Python (pylib)             | `pylib/anki/maxpro.py` (`MaxPro(col)`)                                                                                |
-| Qt                         | `qt/aqt/maxpro/` (menú, revisor, diálogos, marca, lista de páginas web)                                               |
-| Svelte/TS                  | `ts/routes/maxpro/` (páginas `bulk-add` y `settings`, gráfico de calibración, lógica en `lib/`)                       |
-| Textos                     | `ftl/maxpro/templates/maxpro.ftl` (inglés) y `ftl/maxpro/<idioma>/maxpro.ftl` (por ahora `es`)                        |
-| Pruebas                    | junto al código Rust, `pylib/tests/test_maxpro.py`, `qt/tests/test_maxpro.py`, `ts/routes/maxpro/lib/*.test.ts`       |
+| Capa                       | Ruta                                                                                                                                                                                |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Protobuf (API del backend) | `proto/anki/maxpro.proto` (servicio `MaxproService`, todos los métodos con prefijo `Maxpro`)                                                                                        |
+| Rust                       | `rslib/src/maxpro/` (`bulk.rs`, `confidence.rs`, `exam.rs`, `explain.rs`, `goals.rs`, `package.rs`, `quality.rs`, `session.rs`, `settings.rs`, `store.rs`, `sync.rs`, `service.rs`) |
+| Python (pylib)             | `pylib/anki/maxpro.py` (`MaxPro(col)`)                                                                                                                                              |
+| Qt                         | `qt/aqt/maxpro/` (menú, revisor, sugerencia de botón, pantalla principal, IA, texto de PDF/Markdown, diálogos, marca, lista de páginas web)                                         |
+| Svelte/TS                  | `ts/routes/maxpro/` (páginas `bulk-add`, `settings`, `quality` y `exam`, gráfico de calibración, lógica en `lib/`)                                                                  |
+| Textos                     | `ftl/maxpro/templates/maxpro.ftl` (inglés) y `ftl/maxpro/<idioma>/maxpro.ftl` (por ahora `es`)                                                                                      |
+| Pruebas                    | junto al código Rust, `pylib/tests/test_maxpro.py`, `qt/tests/test_maxpro*.py`, `ts/routes/maxpro/lib/*.test.ts`                                                                    |
+| CI                         | `.github/workflows/maxpro.yml`                                                                                                                                                      |
 
 Enganches en archivos de Anki (cada uno marcado con un comentario
 `Anki MaxPro`). Son los únicos sitios donde pueden aparecer conflictos al
 traer cambios de Anki:
 
-| Archivo                              | Cambio                                                                 |
-| ------------------------------------ | ---------------------------------------------------------------------- |
-| `rslib/src/lib.rs`                   | `pub mod maxpro;`                                                      |
-| `rslib/proto/src/lib.rs`             | `protobuf!(maxpro, "maxpro");`                                         |
-| `rslib/proto/python.rs`              | `import anki.maxpro_pb2` en la cabecera generada                       |
-| `rslib/i18n/gather.rs`               | leer `ftl/maxpro` además de `ftl/core`                                 |
-| `build/configure/src/rust.rs`        | añadir `maxpro` al glob de entradas de `ftl`                           |
-| `qt/aqt/main.py`                     | llamar a `aqt.maxpro.setup(self)` y usar `branding` en el título       |
-| `qt/aqt/mediasrv.py`                 | añadir las rutas y métodos de `aqt/maxpro/web.py`                      |
-| `qt/aqt/webview.py`                  | tipo de vista `MAXPRO` con acceso a la API                             |
-| `ts/routes/graphs/+page.svelte`      | añadir `CalibrationGraph` a la lista                                   |
-| `ts/routes/graphs/GraphsPage.svelte` | `setContext("graphsQuery", …)` para que el gráfico conozca la búsqueda |
+| Archivo                                            | Cambio                                                                                              |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `rslib/src/lib.rs`                                 | `pub mod maxpro;`                                                                                   |
+| `rslib/proto/src/lib.rs`                           | `protobuf!(maxpro, "maxpro");`                                                                      |
+| `rslib/proto/python.rs`                            | `import anki.maxpro_pb2` en la cabecera generada                                                    |
+| `rslib/i18n/gather.rs`                             | leer `ftl/maxpro` además de `ftl/core`                                                              |
+| `build/configure/src/rust.rs`                      | añadir `maxpro` al glob de entradas de `ftl`                                                        |
+| `qt/aqt/main.py`                                   | llamar a `aqt.maxpro.setup(self)` y usar `branding` en el título                                    |
+| `qt/aqt/mediasrv.py`                               | añadir las rutas y métodos de `aqt/maxpro/web.py`                                                   |
+| `qt/aqt/webview.py`                                | tipo de vista `MAXPRO` con acceso a la API                                                          |
+| `ts/routes/graphs/+page.svelte`                    | añadir `CalibrationGraph` a la lista                                                                |
+| `ts/routes/graphs/GraphsPage.svelte`               | `setContext("graphsQuery", …)` para que el gráfico conozca la búsqueda                              |
+| `rslib/src/import_export/package/colpkg/export.rs` | añadir la base de datos lateral al `.colpkg` exportado                                              |
+| `rslib/src/import_export/package/colpkg/import.rs` | restaurarla al importar un `.colpkg`                                                                |
+| `rslib/src/collection/backup.rs`                   | leerla al hacer la copia y añadirla al archivo de copia (cambia la firma de dos funciones privadas) |
 
 Reglas para añadir funciones nuevas:
 
@@ -139,6 +187,46 @@ Consejos:
 - Los submódulos de traducciones (`ftl/core-repo`, `ftl/qt-repo`) son los de
   Anki; nuestras traducciones están en `ftl/maxpro`, así que nunca chocan.
 
+## CI
+
+`.github/workflows/maxpro.yml` tiene dos trabajos:
+
+- **check**: `just check` en Ubuntu 24.04 en cada push a `main` o
+  `maxpro-*`, en cada PR a `main` y a mano. Reutiliza la acción
+  `.github/actions/setup-anki` de Anki y cachea `out/`.
+- **upstream-sync**: cada lunes (y a mano desde `main`) busca la última
+  etiqueta estable de `ankitects/anki` (`AA.MM` o `AA.MM.P`, sin betas), y si
+  no está ya fusionada crea la rama `sync/anki-<etiqueta>`, hace `git merge`
+  (con `rerere`), la sube y abre un PR contra `main`. Si hay conflictos los
+  confirma con sus marcas y abre el PR como borrador con la lista de
+  archivos, para resolverlos en local. Después lanza `check` en la rama.
+
+Permisos necesarios:
+
+1. _Settings > Actions > General_: «Read and write permissions» y «Allow
+   GitHub Actions to create and approve pull requests». El trabajo declara
+   `contents: write`, `pull-requests: write` y `actions: write`.
+2. El `GITHUB_TOKEN` por defecto **no puede subir cambios en
+   `.github/workflows/`**, y las versiones de Anki suelen tocarlos. Para esos
+   casos hay que crear un token de grano fino con permisos de escritura en
+   _Contents_, _Pull requests_ y _Workflows_ sobre este repositorio y
+   guardarlo como secreto `MAXPRO_SYNC_TOKEN`; el trabajo lo usa si existe.
+3. Los PR abiertos con `GITHUB_TOKEN` no disparan otros flujos de trabajo;
+   por eso el propio trabajo lanza `check` con `workflow_dispatch`, que sí
+   está permitido.
+
+`just check` incluye la comprobación de Anki de que el autor del último
+commit figura en `CONTRIBUTORS` (añadirse a ese archivo implica aceptar la
+licencia BSD para contribuciones a Anki oficial, así que el fork no lo
+toca). En la CI se usa en su lugar la variable `CONTRIBUTORS_BYPASS_EMAILS`
+que ya admite Anki: `noreply@anthropic.com` y las direcciones de la
+variable de repositorio `MAXPRO_AUTHOR_EMAILS` (separadas por comas). En
+local: `CONTRIBUTORS_BYPASS_EMAILS=tu@correo just check`.
+
+El `ci.yml` de Anki se mantiene sin cambios (para no crear conflictos);
+si no interesa que se ejecute en el fork se puede desactivar desde la
+pestaña _Actions_.
+
 ## Licencias
 
 - Anki se distribuye bajo **GNU AGPL v3 o posterior** (ver `LICENSE`); algunas
@@ -181,6 +269,26 @@ Consejos:
      existentes.
 - Mientras el nombre no cambie, conviene dejar claro en la página del proyecto
   que es un fork no oficial.
+
+## Riesgos al traer cambios de Anki
+
+- **Formato `.colpkg`/copias**: si Anki cambia `export_collection_file`,
+  `import_colpkg` o las funciones de `backup.rs`, el conflicto estará en esas
+  líneas marcadas. Si Anki empezara a rechazar entradas desconocidas en el
+  zip (hoy no lo hace) habría que mover la base lateral a otra ubicación.
+- **Comprobar multimedia**: la regla de que los archivos con `_` se
+  conservan es de Anki (`rslib/src/media/check.rs`); la prueba
+  `sync_files_are_kept_by_check_media_and_queued_for_upload` avisa si cambia.
+- **Modo examen**: usa los campos `desired_retention` y `new_limit_today`
+  de `decks.proto`. Si Anki los renombra o cambia su significado, fallan las
+  pruebas de `exam.rs`.
+- **Ganchos de la GUI** (`deck_browser_will_render_content`,
+  `reviewer_did_show_answer`, `sync_will_start`,
+  `media_sync_did_start_or_stop`, `profile_did_open`): si desaparecen, el
+  arranque con `just run` falla al registrarlos.
+- **Botones de respuesta**: la sugerencia busca `button[data-ease=N]` en la
+  barra inferior; si Anki cambia ese HTML la sugerencia deja de verse (no
+  rompe nada).
 
 ## Pruebas y comprobaciones
 
